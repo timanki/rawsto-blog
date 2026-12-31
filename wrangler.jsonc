@@ -4,9 +4,8 @@
 	"compatibility_date": "2026-12-29",
 	"compatibility_flags": ["nodejs_compat"],
 	// Static assets (public/) are served by Workers Static Assets; SSR pages, admin, API,
-	// sitemap and RSS run in the Worker. Replace database_id with the real D1 ID from
-	// `wrangler d1 create rawsto-blog-db` before deploying production (local dev works with
-	// this placeholder).
+	// sitemap and RSS run in the Worker. database_id is the production D1 database created with
+	// `wrangler d1 create rawsto-blog-db` (APAC); a public identifier, not a secret.
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS"
@@ -15,7 +14,7 @@
 		{
 			"binding": "DB",
 			"database_name": "rawsto-blog-db",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "193118f2-7619-4ab9-acd7-29e2d629da20",
 			"migrations_dir": "migrations"
 		}
 	],
