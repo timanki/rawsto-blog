@@ -1,0 +1,165 @@
+/*
+ * Rawsto footer CSS
+ * Snapshot of rawsto.co src/routes/layout.css (/* Footer * / block), 29 Dec 2026.
+ * Tailwind utility classes used in BlogFooter.svelte are expressed as semantic classes here
+ * (.footer-heading, .footer-brand, .footer-list, .footer-made) - values match the upstream
+ * utilities (mb-3.5 = 14px, gap-3.5 = 14px, gap-2.25 = 9px, gap-1.5 = 6px).
+ *
+ * Requires tokens.css (rawsto-design-system) for .wrap, .brand, .brand-mark, .i, .sr-only.
+ */
+
+.footer {
+	--footer-wordmark-opacity: 0.18;
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	border-top: 1px solid var(--border);
+	background: var(--bg-soft);
+	padding: 64px 0 14px;
+}
+.footer::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+	background-size: 160px 160px;
+	opacity: 0.55;
+	mix-blend-mode: soft-light;
+}
+[data-theme='light'] .footer {
+	--footer-wordmark-opacity: 0.16;
+}
+[data-theme='light'] .footer::before {
+	opacity: 0.28;
+	mix-blend-mode: multiply;
+}
+.footer > .wrap {
+	position: relative;
+	z-index: 1;
+}
+.footer-grid {
+	display: grid;
+	grid-template-columns: 1.5fr 1fr 1fr 2fr;
+	gap: 36px;
+}
+.footer-brand {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.footer-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 36px;
+}
+.footer-made {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.82rem;
+	color: var(--faint);
+}
+.footer-made .i {
+	color: var(--accent);
+	font-size: 0.85rem;
+}
+.footer-copy {
+	font-size: 0.8rem;
+	color: var(--faint);
+}
+.footer h4 {
+	font-size: 0.78rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--text);
+}
+.footer-heading {
+	margin: 0 0 14px;
+}
+.footer h4 a {
+	color: inherit;
+	text-decoration: none;
+	transition: color 0.15s ease;
+}
+.footer h4 a:hover {
+	color: var(--accent);
+}
+.footer ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.footer-list {
+	display: flex;
+	flex-direction: column;
+	gap: 9px;
+}
+.footer ul a {
+	font-size: 0.84rem;
+	color: var(--muted);
+	transition: color 0.15s ease;
+}
+.footer ul a:hover {
+	color: var(--text);
+}
+.footer-tools-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 9px 24px;
+}
+.footer-link-btn {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--muted);
+	font: inherit;
+	font-size: 0.84rem;
+	text-align: left;
+	transition: color 0.15s ease;
+}
+.footer-link-btn:hover {
+	color: var(--text);
+}
+.footer-wordmark {
+	margin-top: 56px;
+	font-family: var(--font-display);
+	font-size: clamp(5rem, 22vw, 20rem);
+	font-weight: 700;
+	line-height: 0.78;
+	letter-spacing: -0.06em;
+	text-align: center;
+	white-space: nowrap;
+	user-select: none;
+	background-image: linear-gradient(100deg, var(--accent) 0%, #ec4899 48%, #f97316 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+	opacity: var(--footer-wordmark-opacity);
+}
+
+@media (max-width: 1024px) {
+	.footer-grid {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.footer-brand,
+	.footer-tools {
+		grid-column: 1 / -1;
+	}
+}
+@media (max-width: 700px) {
+	.footer-grid {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+@media (max-width: 560px) {
+	.footer-tools-list {
+		grid-template-columns: 1fr;
+	}
+	.footer ul a {
+		display: inline-block;
+		padding-block: 4px;
+	}
+}

@@ -1,0 +1,9 @@
+---
+// Share-feedback toast host. Mounted once in the root layout; populated by src/scripts/toasts.ts.
+interface Props {
+	dismissLabel?: string;
+}
+const { dismissLabel = 'Dismiss notification' } = Astro.props;
+---
+
+<div class="toasts" aria-live="polite" data-toasts data-dismiss-label={dismissLabel}></div>

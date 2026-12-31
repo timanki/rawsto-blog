@@ -1,0 +1,201 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BrandMark from '../BrandMark.astro';
+import PostToc from '../PostToc.astro';
+import Icon from '../Icon.astro';
+import Tip from '../Tip.astro';
+import { formatMessage, getMessages } from '../../i18n';
+import { DEFAULT_LOCALE, type LocaleCode } from '../../i18n/locales';
+import { buildToc, formatPostDate } from '../../lib/blog/blog-utils';
+import { articleJsonLd, breadcrumbJsonLd } from '../../lib/blog/post-seo';
+import { APP_ORIGIN, localeHome, localePostDetail } from '../../lib/blog/site';
+import type { BlogPost } from '../../lib/blog/types';
+import {
+	getLanguageOptions,
+	getPostAlternateHref,
+	getPostAlternateLinks,
+	getRelatedPosts
+} from '../../lib/server/blog';
+
+interface Props {
+	post: BlogPost;
+	locale?: LocaleCode;
+}
+
+const { post, locale = post.lang ?? DEFAULT_LOCALE } = Astro.props;
+const t = getMessages(locale);
+const article = buildToc(post.html);
+const related = await getRelatedPosts(post, 3);
+const updatedDate = formatPostDate(new Date(post.updatedAt), locale);
+const updatedLabel = formatMessage(t.post.updated, { date: updatedDate });
+const showUpdated = !post.publishedAt || post.updatedAt - post.publishedAt > 86_400_000;
+const canonicalPath = localePostDetail(locale, post.slug);
+const homeHref = localeHome(locale);
+const primaryCategory = post.categories[0];
+const alternates = await getPostAlternateLinks(post.id);
+const xDefault =
+	(await getPostAlternateHref(post.id, DEFAULT_LOCALE)) ??
+	alternates[0]?.href ??
+	localeHome(DEFAULT_LOCALE);
+const langOptions = await getLanguageOptions('detail', locale, post.id);
+const seoTitle = post.metaTitle || post.title;
+const seoDescription = post.metaDescription || post.body;
+const breadcrumbItems = [
+	{ name: t.post.home, path: homeHref },
+	...(primaryCategory ? [{ name: primaryCategory.name, path: primaryCategory.href }] : []),
+	{ name: post.title, path: canonicalPath }
+];
+---
+
+<BaseLayout
+	lang={locale}
+	title={seoTitle}
+	description={seoDescription}
+	path={canonicalPath}
+	alternates={alternates}
+	xDefault={xDefault}
+	langOptions={langOptions}
+	image={post.img || '/og.png'}
+	imageAlt={post.alt || post.title}
+	imageWidth={post.img ? 1280 : null}
+	imageHeight={post.img ? 800 : null}
+	type="article"
+	publishedTime={post.publishedAt ? new Date(post.publishedAt).toISOString() : null}
+	modifiedTime={new Date(post.updatedAt).toISOString()}
+	jsonLd={(origin) => [
+		articleJsonLd(post, origin, {
+			appOrigin: APP_ORIGIN,
+			blogName: t.posts.seoBlogName,
+			authorFallback: t.post.authorFallback
+		}),
+		breadcrumbJsonLd(origin, breadcrumbItems)
+	]}
+>
+	<section class="post-hero">
+		<div class:list={['wrap', 'post-hero-inner', !post.img && 'no-media']}>
+			<div class="post-hero-copy">
+				<div class="post-badges">
+					<span class="post-badge"><Icon name="article" /> {t.post.badge}</span>
+					{post.categories.map((category) => (
+						<a class="post-cat" href={category.href}>{category.name}</a>
+					))}
+				</div>
+				<h1>{post.title}</h1>
+				{post.body && <p class="post-hero-lead">{post.body}</p>}
+			</div>
+			{post.img && (
+				<div class="post-hero-media">
+					<img
+						src={post.img}
+						alt={post.alt || post.title}
+						width="1280"
+						height="800"
+						loading="eager"
+						fetchpriority="high"
+						decoding="async"
+					/>
+				</div>
+			)}
+		</div>
+	</section>
+
+	<div class="wrap post-layout">
+		<aside class="post-aside" aria-label={t.post.asideAria}>
+			<nav class="post-breadcrumb" aria-label={t.post.breadcrumbAria}>
+				<a href={homeHref}>{t.post.home}</a>
+				{primaryCategory && (
+					<>
+						<span aria-hidden="true">/</span>
+						<a href={primaryCategory.href}>{primaryCategory.name}</a>
+					</>
+				)}
+				<span aria-hidden="true">/</span>
+				<span aria-current="page">{post.title}</span>
+			</nav>
+
+			<a class="post-author" href={`${APP_ORIGIN}/about`} aria-label={t.post.authorAria}>
+				<span class="post-avatar"><BrandMark /></span>
+				<span class="post-author-copy">
+					<strong>{post.author || t.post.authorFallback}</strong>
+					<span>{t.post.authorSubtitle}</span>
+				</span>
+			</a>
+
+			<div class="post-meta-list">
+				<span><Icon name="calendar-dots" /> {post.date}</span>
+				{showUpdated && <span><Icon name="clock" /> {updatedLabel}</span>}
+				<span><Icon name="clock" /> {post.read}</span>
+			</div>
+
+			<div class="post-aside-divider"></div>
+
+			<div class="post-share">
+				<span class="post-aside-label">{t.post.share}</span>
+				<div class="post-share-actions">
+					<button
+						class="mini-btn tool"
+						type="button"
+						aria-label={t.post.copyLink}
+						data-copy-link
+						data-toast-success-title={t.post.toastCopiedTitle}
+						data-toast-success-message={t.post.toastCopiedMessage}
+						data-toast-fail-title={t.post.toastCopyFailedTitle}
+						data-toast-fail-message={t.post.toastCopyFailedMessage}
+					>
+						<Icon name="link" />
+						<Tip label={t.post.copyLink} />
+					</button>
+					<button
+						class="mini-btn tool"
+						type="button"
+						aria-label={t.post.sharePost}
+						data-native-share
+						data-share-title={post.title}
+						hidden
+					>
+						<Icon name="share-network" />
+						<Tip label={t.post.sharePost} />
+					</button>
+				</div>
+			</div>
+
+			{article.toc.length > 0 && (
+				<>
+					<div class="post-aside-divider"></div>
+					<PostToc
+						headings={article.toc}
+						label={t.post.tocLabel}
+						ariaLabel={t.post.tocAria}
+					/>
+				</>
+			)}
+		</aside>
+
+		<article class="post-article">
+			<div class="prose article-prose post-prose" set:html={article.html} />
+		</article>
+	</div>
+
+	{related.length > 0 && (
+		<section class="section wrap post-related" aria-labelledby="related-posts">
+			<div class="post-related-head">
+				<div>
+					<p class="eyebrow">{t.post.relatedEyebrow}</p>
+					<h2 id="related-posts">{t.post.relatedTitle}</h2>
+				</div>
+				<a class="link-arrow" href={homeHref}>
+					{t.post.allPosts} <Icon name="arrow-right" />
+				</a>
+			</div>
+			<div class="post-related-grid">
+				{related.map((item) => (
+					<a class="post-related-card" href={localePostDetail(locale, item.slug)}>
+						<span class="post-related-meta">{item.date} · {item.read}</span>
+						<strong>{item.title}</strong>
+						<p>{item.body}</p>
+					</a>
+				))}
+			</div>
+		</section>
+	)}
+</BaseLayout>

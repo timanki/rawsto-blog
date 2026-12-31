@@ -1,0 +1,408 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import EditorField from '../../../components/admin/EditorField.astro';
+import { getDb } from '../../../db';
+import { DEFAULT_LOCALE, isLocale, type LocaleCode } from '../../../i18n/locales';
+import { getPostAdmin } from '../../../lib/server/admin';
+import { localePostDetail } from '../../../lib/blog/site';
+import { AI_TRANSLATION_MODELS, DEFAULT_AI_MODEL } from '../../../lib/ai/models';
+import { toDateTimeLocal } from '../../../lib/validation';
+
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken ?? '';
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const data = await getPostAdmin(getDb(), Astro.params.id ?? '');
+if (!data) return Astro.redirect('/admin/posts?error=Post%20not%20found.', 303);
+
+const notice = Astro.url.searchParams.get('notice');
+const error = Astro.url.searchParams.get('error');
+const openLang = Astro.url.searchParams.get('lang') ?? '';
+const {
+	post,
+	translations,
+	revisionsByTranslation,
+	selectedCategoryIds,
+	selectedTagIds,
+	languages,
+	mediaList,
+	categories,
+	tags,
+	authors
+} = data;
+
+const translationByLang = new Map(translations.map((translation) => [translation.languageCode, translation]));
+const displayTitle =
+	translations.find((translation) => translation.languageCode === 'en')?.title ??
+	translations[0]?.title ??
+	'Untitled post';
+const previewTarget =
+	(openLang && translationByLang.get(openLang)?.id) || translations[0]?.id || '';
+const languageCards = languages.filter(
+	(language) => language.isActive || translationByLang.has(language.code)
+);
+const formatDate = (ms: number) =>
+	new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(
+		new Date(ms)
+	);
+const categoryLabel = (category: (typeof categories)[number]) =>
+	category.translations.map((t) => `${t.languageCode}: ${t.name}`).join(' · ') || 'Untitled category';
+const tagLabel = (tag: (typeof tags)[number]) =>
+	tag.translations.map((t) => `${t.languageCode}: ${t.name}`).join(' · ') || 'Untitled tag';
+const publicUrl = (code: string, slug: string) =>
+	localePostDetail(isLocale(code) ? (code as LocaleCode) : DEFAULT_LOCALE, slug);
+
+// AI translation modal config (only metadata — post text is read from the live editor fields).
+const activeAiLanguages = languages
+	.filter((language) => language.isActive && isLocale(language.code))
+	.map((language) => ({
+		id: language.id,
+		code: language.code,
+		name: language.name,
+		nativeName: language.nativeName
+	}));
+const existingByCode: Record<string, { translationId: string; status: string; mediaAlt: string }> = {};
+for (const translation of translations) {
+	if (!translation.languageActive || !isLocale(translation.languageCode)) continue;
+	const mediaAlt = mediaList.find((item) => item.id === translation.featuredMediaId)?.altText ?? '';
+	existingByCode[translation.languageCode] = {
+		translationId: translation.id,
+		status: translation.status,
+		mediaAlt
+	};
+}
+const aiKey = ((env as typeof env & { OPENROUTER_API_KEY?: string }).OPENROUTER_API_KEY ?? '').trim();
+const aiTranslateConfig = {
+	csrfToken,
+	postId: post.id,
+	languages: activeAiLanguages,
+	existing: existingByCode,
+	models: AI_TRANSLATION_MODELS.map((model) => ({
+		id: model.id,
+		label: model.label,
+		note: model.note
+	})),
+	defaultModel: DEFAULT_AI_MODEL,
+	configured: Boolean(aiKey)
+};
+const aiTranslateConfigJson = JSON.stringify(aiTranslateConfig).replace(/</g, '\\u003c');
+---
+
+<AdminLayout title={`Edit: ${displayTitle}`} user={user} csrfToken={csrfToken} active="posts">
+	<div class="admin-page-head">
+		<div>
+			<div class="admin-breadcrumb"><a href="/admin/posts">Posts</a> / Edit</div>
+			<h1>{displayTitle}</h1>
+			<p>Post ID <code>{post.id}</code> · updated {formatDate(post.updatedAt)}</p>
+		</div>
+		<div class="admin-actions">
+			<button
+				type="button"
+				class="btn btn-primary btn-sm"
+				data-ai-translate-open
+				title="Translate this post into other languages with AI"
+				disabled={activeAiLanguages.length < 2}
+			>
+				Translate with AI
+			</button>
+			{previewTarget && (
+				<a class="btn btn-ghost btn-sm" href={`/admin/preview/${previewTarget}`} target="_blank" rel="noopener">Preview</a>
+			)}
+			<a class="btn btn-ghost btn-sm" href="/admin/posts/new">New post</a>
+			<a class="btn btn-ghost btn-sm" href="/admin/posts">All posts</a>
+		</div>
+	</div>
+
+	<Flash notice={notice} error={error} />
+
+	<div class="translation-list">
+		{languageCards.map((language, index) => {
+			const translation = translationByLang.get(language.code);
+			const revisions = translation ? revisionsByTranslation.get(translation.id) ?? [] : [];
+			const open = openLang ? openLang === language.code : index === 0;
+			return (
+				<details class="translation-card" id={`translation-${language.code}`} open={open}>
+					<summary>
+						<span class="badge badge-lang">{language.code}</span>
+						<span class="translation-title">
+							{translation?.title || 'Untitled translation'}
+						</span>
+						{!language.isActive && <span class="badge badge-draft">inactive</span>}
+						<span class:list={['badge', translation ? `badge-${translation.status}` : 'badge-draft']}>
+							{translation ? translation.status : 'not translated'}
+						</span>
+						{translation && <span class="kbd-hint">{formatDate(translation.updatedAt)}</span>}
+						<span class="caret" aria-hidden="true">▾</span>
+					</summary>
+					<div class="translation-body">
+						<form class="admin-form" method="post" action="/api/admin/translations">
+							<input type="hidden" name="_csrf" value={csrfToken} />
+							<input type="hidden" name="postId" value={post.id} />
+							<input type="hidden" name="translationId" value={translation?.id ?? ''} />
+							<input type="hidden" name="languageId" value={language.id} />
+							<input type="hidden" name="languageCode" value={language.code} />
+
+							<div class="admin-form-row">
+								<div class="field">
+									<label for={`title-${language.code}`}>Title</label>
+									<input id={`title-${language.code}`} name="title" type="text" maxlength="200" required value={translation?.title ?? ''} />
+								</div>
+								<div class="field">
+									<label for={`slug-${language.code}`}>Slug</label>
+									<input id={`slug-${language.code}`} name="slug" type="text" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={translation?.slug ?? ''} placeholder="auto from title" />
+									<span class="hint">Unique per language. Leave empty to keep/generate the current slug.</span>
+								</div>
+							</div>
+
+							<div class="admin-form-row cols-3">
+								<div class="field">
+									<label for={`status-${language.code}`}>Status</label>
+									<select id={`status-${language.code}`} name="status">
+										<option value="draft" selected={translation?.status !== 'published'}>Draft</option>
+										<option value="published" selected={translation?.status === 'published'}>Published</option>
+									</select>
+								</div>
+								<div class="field">
+									<label for={`publishedAt-${language.code}`}>Publish date (UTC)</label>
+									<input id={`publishedAt-${language.code}`} name="publishedAt" type="datetime-local" value={toDateTimeLocal(translation?.publishedAt)} />
+								</div>
+								<div class="field">
+									<label for={`featured-${language.code}`}>Featured image</label>
+									<select id={`featured-${language.code}`} name="featuredMediaId">
+										<option value="">No featured image</option>
+										{mediaList.map((item) => (
+											<option value={item.id} selected={translation?.featuredMediaId === item.id}>
+												{item.originalFilename}{item.altText ? ` — ${item.altText}` : ''}
+											</option>
+										))}
+									</select>
+								</div>
+							</div>
+
+							<div class="field">
+								<label for={`featuredAlt-${language.code}`}>Featured image alt text (this language)</label>
+								<input id={`featuredAlt-${language.code}`} name="featuredAlt" type="text" maxlength="300" value={translation?.featuredAlt ?? ''} placeholder="Defaults to the media library alt" />
+								<span class="hint">Describes the featured image for screen readers and search engines in this language.</span>
+							</div>
+
+							<div class="field">
+								<label for={`excerpt-${language.code}`}>Excerpt</label>
+								<textarea id={`excerpt-${language.code}`} name="excerpt" maxlength="600" rows="3">{translation?.excerpt ?? ''}</textarea>
+							</div>
+
+							<div class="field">
+								<span class="field-label">Content</span>
+								<EditorField name="content" value={translation?.content ?? ''} />
+							</div>
+
+							<details open={Boolean(translation?.metaTitle || translation?.metaDescription || translation?.canonicalUrl)}>
+								<summary class="field-label" style="cursor:pointer">SEO metadata (optional)</summary>
+								<div class="admin-form" style="margin-top:12px">
+									<div class="field">
+										<label for={`metaTitle-${language.code}`}>Meta title</label>
+										<input id={`metaTitle-${language.code}`} name="metaTitle" type="text" maxlength="200" value={translation?.metaTitle ?? ''} placeholder="Defaults to the title" />
+									</div>
+									<div class="field">
+										<label for={`metaDescription-${language.code}`}>Meta description</label>
+										<textarea id={`metaDescription-${language.code}`} name="metaDescription" maxlength="500" rows="2" placeholder="Defaults to the excerpt">{translation?.metaDescription ?? ''}</textarea>
+									</div>
+									<div class="field">
+										<label for={`canonicalUrl-${language.code}`}>Canonical override (optional)</label>
+										<input id={`canonicalUrl-${language.code}`} name="canonicalUrl" type="url" maxlength="500" value={translation?.canonicalUrl ?? ''} placeholder="https://…" />
+									</div>
+								</div>
+							</details>
+
+							<div class="admin-actions">
+								<button class="btn btn-primary btn-sm" type="submit" name="intent" value="save">
+									{translation ? 'Save translation' : 'Create translation'}
+								</button>
+								<button class="btn btn-ghost btn-sm" type="submit" name="intent" value="publish">Publish</button>
+								{translation?.status === 'published' && (
+									<button class="btn btn-ghost btn-sm" type="submit" name="intent" value="unpublish">Unpublish</button>
+								)}
+								{translation && (
+									<a class="btn btn-ghost btn-sm" href={`/admin/preview/${translation.id}`} target="_blank" rel="noopener">Preview draft</a>
+								)}
+								{translation?.status === 'published' && (
+									<a class="btn btn-ghost btn-sm" href={publicUrl(language.code, translation.slug)} target="_blank" rel="noopener">View public</a>
+								)}
+							</div>
+						</form>
+
+						{revisions.length > 0 && (
+							<details style="margin-top:12px">
+								<summary class="field-label" style="cursor:pointer">Revision history ({revisions.length})</summary>
+								<ul style="margin:8px 0 0;padding-left:18px;font-size:0.82rem;color:var(--muted)">
+									{revisions.slice(0, 8).map((revision) => (
+										<li>{formatDate(revision.createdAt)} — {revision.authorName ?? 'Unknown'} — “{revision.title}”</li>
+									))}
+								</ul>
+							</details>
+						)}
+
+						{translation && (
+							<form
+								method="post"
+								action="/api/admin/translations"
+								style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"
+								data-confirm="Delete this translation? This cannot be undone."
+							>
+								<input type="hidden" name="_csrf" value={csrfToken} />
+								<input type="hidden" name="postId" value={post.id} />
+								<input type="hidden" name="translationId" value={translation.id} />
+								<input type="hidden" name="languageId" value={language.id} />
+								<input type="hidden" name="languageCode" value={language.code} />
+								<input type="hidden" name="intent" value="delete" />
+								<button class="btn btn-danger btn-sm" type="submit">Delete translation</button>
+							</form>
+						)}
+					</div>
+				</details>
+			);
+		})}
+	</div>
+
+	<div class="admin-card" style="margin-top:20px">
+		<div class="admin-card-head">
+			<div>
+				<h2>Post settings</h2>
+				<p>Author, curated relation key and taxonomy links (shared across all translations).</p>
+			</div>
+		</div>
+		<form class="admin-form" method="post" action={`/api/admin/posts/${post.id}`}>
+			<input type="hidden" name="_csrf" value={csrfToken} />
+			<input type="hidden" name="intent" value="meta" />
+			<div class="admin-form-row">
+				<div class="field">
+					<label for="authorId">Author</label>
+					<select id="authorId" name="authorId">
+						<option value="">No author</option>
+						{authors.map((author) => (
+							<option value={author.id} selected={post.authorId === author.id}>{author.name} ({author.email})</option>
+						))}
+					</select>
+				</div>
+				<div class="field">
+					<label for="relationKey">Relation key (optional)</label>
+					<input id="relationKey" name="relationKey" type="text" maxlength="80" value={post.relationKey ?? ''} placeholder="e.g. getting-started-with-rawsto" />
+					<span class="hint">Used for curated related posts; empty falls back to newest posts.</span>
+				</div>
+			</div>
+
+			<div class="admin-form-row">
+				<div class="field">
+					<span class="field-label">Categories</span>
+					{categories.length === 0 ? (
+						<span class="hint">No categories yet. <a class="strong-link" href="/admin/categories">Create categories</a>.</span>
+					) : (
+						<div class="checks">
+							{categories.map((category) => (
+								<label class="check">
+									<input type="checkbox" name="categoryIds" value={category.id} checked={selectedCategoryIds.includes(category.id)} />
+									<span>{categoryLabel(category)}</span>
+								</label>
+							))}
+						</div>
+					)}
+				</div>
+				<div class="field">
+					<span class="field-label">Tags</span>
+					{tags.length === 0 ? (
+						<span class="hint">No tags yet. <a class="strong-link" href="/admin/tags">Create tags</a>.</span>
+					) : (
+						<div class="checks">
+							{tags.map((tag) => (
+								<label class="check">
+									<input type="checkbox" name="tagIds" value={tag.id} checked={selectedTagIds.includes(tag.id)} />
+									<span>{tagLabel(tag)}</span>
+								</label>
+							))}
+						</div>
+					)}
+				</div>
+			</div>
+
+			<div class="admin-actions">
+				<button class="btn btn-primary btn-sm" type="submit">Save post settings</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="admin-card" style="margin-top:20px">
+		<div class="admin-card-head">
+			<div>
+				<h2>Danger zone</h2>
+				<p>Deleting a post removes all its translations and revisions.</p>
+			</div>
+		</div>
+		<form
+			method="post"
+			action={`/api/admin/posts/${post.id}`}
+			data-confirm="Delete this post and all translations? This cannot be undone."
+		>
+			<input type="hidden" name="_csrf" value={csrfToken} />
+			<input type="hidden" name="intent" value="delete" />
+			<button class="btn btn-danger btn-sm" type="submit">Delete post</button>
+		</form>
+	</div>
+
+	<dialog class="ai-dialog" data-ai-dialog aria-labelledby="ai-dialog-title">
+		<div class="ai-dialog-inner">
+			<header class="ai-dialog-head">
+				<div>
+					<h2 id="ai-dialog-title">Translate with AI</h2>
+					<p>Translate this post into the other active languages, review each result, then apply.</p>
+				</div>
+				<button type="button" class="ai-dialog-close" data-ai-close aria-label="Close AI translation dialog">×</button>
+			</header>
+
+			<div class="ai-dialog-controls">
+				<div class="field">
+					<label for="ai-source-select">Source language</label>
+					<select id="ai-source-select" data-ai-source></select>
+				</div>
+				<div class="field">
+					<label for="ai-model-select">AI model (OpenRouter)</label>
+					<select id="ai-model-select" data-ai-model>
+						{AI_TRANSLATION_MODELS.map((model) => (
+							<option value={model.id} selected={model.id === DEFAULT_AI_MODEL}>
+								{model.label} — {model.note}
+							</option>
+						))}
+					</select>
+				</div>
+				<div class="ai-run-wrap">
+					<button type="button" class="btn btn-ghost btn-sm" data-ai-run>Translate</button>
+				</div>
+			</div>
+
+			<p class="ai-dialog-note">
+				Only the post text (title, excerpt, content, meta, alt) is sent to OpenRouter for translation.
+				No database records or account data are shared with the model.
+			</p>
+
+			<div class="admin-alert is-error ai-dialog-alert" data-ai-alert hidden role="alert"></div>
+
+			<div class="ai-dialog-body" data-ai-langs></div>
+
+			<footer class="ai-dialog-foot">
+				<p class="ai-dialog-status" data-ai-status aria-live="polite"></p>
+				<div class="admin-actions">
+					<button type="button" class="btn btn-ghost btn-sm" data-ai-close>Close</button>
+					<button type="button" class="btn btn-primary btn-sm" data-ai-apply disabled>Use All Translation</button>
+				</div>
+			</footer>
+		</div>
+	</dialog>
+	<script type="application/json" id="ai-translate-config" set:html={aiTranslateConfigJson}></script>
+</AdminLayout>
+
+<script>
+	import { initAdminEditors } from '../../../scripts/admin-editor';
+	import { initAdminTranslate } from '../../../scripts/admin-translate';
+	initAdminEditors();
+	initAdminTranslate();
+</script>

@@ -1,0 +1,43 @@
+---
+// TipTap rich-text field used by the post create/edit forms. The hidden textarea carries the
+// sanitized HTML to the server; src/scripts/admin-editor.ts mounts TipTap on [data-editor].
+interface Props {
+	name?: string;
+	value?: string;
+	placeholder?: string;
+}
+
+const { name = 'content', value = '', placeholder = 'Write the article…' } = Astro.props;
+---
+
+<div class="editor" data-editor data-placeholder={placeholder}>
+	<div class="editor-toolbar" role="toolbar" aria-label="Formatting">
+		<select data-editor-block aria-label="Text style">
+			<option value="paragraph">Paragraph</option>
+			<option value="h2">Heading 2</option>
+			<option value="h3">Heading 3</option>
+			<option value="h4">Heading 4</option>
+		</select>
+		<span class="editor-sep" aria-hidden="true"></span>
+		<button type="button" class="editor-btn" data-editor-cmd="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
+		<button type="button" class="editor-btn" data-editor-cmd="italic" title="Italic" aria-label="Italic"><em>I</em></button>
+		<button type="button" class="editor-btn" data-editor-cmd="strike" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+		<button type="button" class="editor-btn" data-editor-cmd="code" title="Inline code" aria-label="Inline code">&lt;/&gt;</button>
+		<span class="editor-sep" aria-hidden="true"></span>
+		<button type="button" class="editor-btn" data-editor-cmd="bulletList" title="Bullet list" aria-label="Bullet list">Bullet list</button>
+		<button type="button" class="editor-btn" data-editor-cmd="orderedList" title="Numbered list" aria-label="Numbered list">Numbered list</button>
+		<button type="button" class="editor-btn" data-editor-cmd="taskList" title="Checklist" aria-label="Checklist">Checklist</button>
+		<button type="button" class="editor-btn" data-editor-cmd="blockquote" title="Blockquote" aria-label="Blockquote">Quote</button>
+		<button type="button" class="editor-btn" data-editor-cmd="codeBlock" title="Code block" aria-label="Code block">Code block</button>
+		<button type="button" class="editor-btn" data-editor-cmd="horizontalRule" title="Horizontal divider" aria-label="Horizontal divider">Divider</button>
+		<span class="editor-sep" aria-hidden="true"></span>
+		<button type="button" class="editor-btn" data-editor-action="link" title="Link" aria-label="Link">Link</button>
+		<button type="button" class="editor-btn" data-editor-action="image" title="Image" aria-label="Image">Image</button>
+		<button type="button" class="editor-btn" data-editor-action="table" title="Table" aria-label="Table">Table</button>
+		<span class="editor-sep" aria-hidden="true"></span>
+		<button type="button" class="editor-btn" data-editor-cmd="undo" title="Undo" aria-label="Undo">Undo</button>
+		<button type="button" class="editor-btn" data-editor-cmd="redo" title="Redo" aria-label="Redo">Redo</button>
+	</div>
+	<div class="editor-content" data-editor-mount></div>
+	<textarea name={name} data-editor-input hidden>{value}</textarea>
+</div>

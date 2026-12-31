@@ -1,0 +1,41 @@
+---
+import type { BlogPost } from '../lib/blog/types';
+import { localePostDetail } from '../lib/blog/site';
+
+interface Props {
+	post: BlogPost;
+}
+
+const { post } = Astro.props;
+const searchText = [post.title, post.body, post.author].join(' ').toLowerCase();
+---
+
+<article class="post reveal" data-search={searchText}>
+	{post.img && (
+		<div class="media" data-media>
+			<img
+				src={post.img}
+				alt={post.alt}
+				width="640"
+				height="420"
+				loading="lazy"
+				decoding="async"
+			/>
+		</div>
+	)}
+	<div class="post-body">
+		{post.categories.length > 0 && (
+			<div class="post-cats">
+				{post.categories.map((category) => (
+					<a class="post-cat" href={category.href}>{category.name}</a>
+				))}
+			</div>
+		)}
+		<div class="post-meta">
+			<span>{post.date}</span>
+			<span>{post.read}</span>
+		</div>
+		<h3><a href={localePostDetail(post.lang, post.slug)}>{post.title}</a></h3>
+		<p>{post.body}</p>
+	</div>
+</article>

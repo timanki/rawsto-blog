@@ -1,0 +1,145 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Flash from '../../components/admin/Flash.astro';
+import { getDb } from '../../db';
+import { getDashboardData } from '../../lib/server/admin';
+
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken ?? '';
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const notice = Astro.url.searchParams.get('notice');
+const error = Astro.url.searchParams.get('error');
+const data = await getDashboardData(getDb());
+const formatDate = (ms: number) =>
+	new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(
+		new Date(ms)
+	);
+---
+
+<AdminLayout title="Dashboard" user={user} csrfToken={csrfToken} active="dashboard">
+	<div class="admin-page-head">
+		<div>
+			<h1>Dashboard</h1>
+			<p>Overview of posts, translations and recent activity.</p>
+		</div>
+		<div class="admin-actions">
+			<a class="btn btn-primary btn-sm" href="/admin/posts/new">New post</a>
+		</div>
+	</div>
+
+	<Flash notice={notice} error={error} />
+
+	<div class="admin-stat-grid">
+		<div class="admin-stat">
+			<div class="admin-stat-label">Total posts</div>
+			<div class="admin-stat-value">{data.totalPosts}</div>
+			<div class="admin-stat-hint">{data.totalTranslations} translations</div>
+		</div>
+		<div class="admin-stat">
+			<div class="admin-stat-label">Published</div>
+			<div class="admin-stat-value">{data.published}</div>
+			<div class="admin-stat-hint">live translations</div>
+		</div>
+		<div class="admin-stat">
+			<div class="admin-stat-label">Drafts</div>
+			<div class="admin-stat-value">{data.draft}</div>
+			<div class="admin-stat-hint">not visible publicly</div>
+		</div>
+		<div class="admin-stat">
+			<div class="admin-stat-label">Scheduled</div>
+			<div class="admin-stat-value">{data.scheduled}</div>
+			<div class="admin-stat-hint">stored, not auto-published</div>
+		</div>
+	</div>
+
+	{data.totalPosts === 0 && (
+		<div class="admin-card" style="margin-top:16px">
+			<h2>No posts yet</h2>
+			<p>
+				The blog is empty and shows localized empty states. Create your first post to publish it on
+				blog.rawsto.co.
+			</p>
+			<div class="admin-actions" style="margin-top:14px">
+				<a class="btn btn-primary btn-sm" href="/admin/posts/new">Create the first post</a>
+				<a class="btn btn-ghost btn-sm" href="/admin/settings">Site settings</a>
+			</div>
+		</div>
+	)}
+
+	<div class="admin-card" style="margin-top:16px">
+		<div class="admin-card-head">
+			<div>
+				<h2>By language</h2>
+				<p>Published, draft and untranslated posts per locale.</p>
+			</div>
+		</div>
+		<div class="admin-table-wrap">
+			<table class="admin-table">
+				<thead>
+					<tr>
+						<th>Language</th>
+						<th>Status</th>
+						<th>Published</th>
+						<th>Draft</th>
+						<th>Untranslated posts</th>
+					</tr>
+				</thead>
+				<tbody>
+					{data.perLanguage.map((language) => (
+						<tr>
+							<td><strong>{language.nativeName}</strong> <span class="badge badge-lang">{language.code}</span></td>
+							<td>
+								<span class:list={['badge', language.isActive ? 'badge-published' : 'badge-draft']}>
+									{language.isActive ? 'active' : 'inactive'}
+								</span>
+							</td>
+							<td>{language.published}</td>
+							<td>{language.draft}</td>
+							<td>{language.untranslated}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	<div class="admin-card" style="margin-top:16px">
+		<div class="admin-card-head">
+			<div>
+				<h2>Recent content activity</h2>
+				<p>Latest saved revisions across all translations.</p>
+			</div>
+		</div>
+		{data.recent.length === 0 ? (
+			<div class="admin-empty">No content activity yet.</div>
+		) : (
+			<div class="admin-table-wrap">
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>Title</th>
+							<th>Language</th>
+							<th>Saved by</th>
+							<th>When (UTC)</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						{data.recent.map((item) => (
+							<tr>
+								<td><strong>{item.title}</strong></td>
+								<td><span class="badge badge-lang">{item.languageCode}</span></td>
+								<td>{item.authorName ?? '—'}</td>
+								<td>{formatDate(item.createdAt)}</td>
+								<td>
+									<a class="strong-link" href={`/admin/posts/${item.postId}#translation-${item.languageCode}`}>Edit</a>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		)}
+	</div>
+</AdminLayout>

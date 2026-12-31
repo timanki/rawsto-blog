@@ -1,0 +1,86 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import { getDb } from '../../../db';
+import { listPostsAdmin } from '../../../lib/server/admin';
+
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken ?? '';
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const notice = Astro.url.searchParams.get('notice');
+const error = Astro.url.searchParams.get('error');
+const posts = await listPostsAdmin(getDb());
+const formatDate = (ms: number) =>
+	new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(
+		new Date(ms)
+	);
+const titleOf = (post: (typeof posts)[number]) =>
+	post.translations.find((t) => t.languageCode === 'en')?.title ??
+	post.translations[0]?.title ??
+	'Untitled post';
+---
+
+<AdminLayout title="Posts" user={user} csrfToken={csrfToken} active="posts">
+	<div class="admin-page-head">
+		<div>
+			<h1>Posts</h1>
+			<p>{posts.length} {posts.length === 1 ? 'post' : 'posts'} · each post holds one translation per language.</p>
+		</div>
+		<div class="admin-actions">
+			<a class="btn btn-primary btn-sm" href="/admin/posts/new">New post</a>
+		</div>
+	</div>
+
+	<Flash notice={notice} error={error} />
+
+	{posts.length === 0 ? (
+		<div class="admin-empty">
+			No posts yet. <a class="strong-link" href="/admin/posts/new">Create the first post</a> — the public blog stays on localized empty states until something is published.
+		</div>
+	) : (
+		<div class="admin-table-wrap">
+			<table class="admin-table">
+				<thead>
+					<tr>
+						<th>Title</th>
+						<th>Translations</th>
+						<th>Author</th>
+						<th>Updated (UTC)</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					{posts.map((post) => (
+						<tr>
+							<td>
+								<a class="strong-link" href={`/admin/posts/${post.id}`}>{titleOf(post)}</a>
+								<div class="kbd-hint">{post.relationKey ? `relation: ${post.relationKey}` : post.id}</div>
+							</td>
+							<td>
+								<div class="cell-actions">
+									{post.translations.map((translation) => (
+										<span>
+											<span class="badge badge-lang">{translation.languageCode}</span>{' '}
+											<span class:list={['badge', `badge-${translation.status}`]}>{translation.status}</span>
+										</span>
+									))}
+								</div>
+							</td>
+							<td>{post.authorName ?? '—'}</td>
+							<td>{formatDate(post.updatedAt)}</td>
+							<td>
+								<div class="cell-actions">
+									<a class="btn btn-ghost btn-sm" href={`/admin/posts/${post.id}`}>Edit</a>
+									{post.translations[0] && (
+										<a class="btn btn-ghost btn-sm" href={`/admin/preview/${post.translations[0].id}`} target="_blank" rel="noopener">Preview</a>
+									)}
+								</div>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	)}
+</AdminLayout>

@@ -1,0 +1,78 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Flash from '../../components/admin/Flash.astro';
+import { getDb } from '../../db';
+import { getAccountUser } from '../../lib/server/admin';
+
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken ?? '';
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const notice = Astro.url.searchParams.get('notice');
+const error = Astro.url.searchParams.get('error');
+const account = await getAccountUser(getDb(), user.id);
+---
+
+<AdminLayout title="Account" user={user} csrfToken={csrfToken}>
+	<div class="admin-page-head">
+		<div>
+			<h1>Account</h1>
+			<p>Signed in as {user.email} ({user.role}).</p>
+		</div>
+	</div>
+
+	<Flash notice={notice} error={error} />
+
+	<div class="admin-grid-2">
+		<div class="admin-card">
+			<div class="admin-card-head">
+				<div>
+					<h2>Change password</h2>
+					<p>Use at least 10 characters with at least one letter and one number. Other sessions are signed out.</p>
+				</div>
+			</div>
+			<form class="admin-form" method="post" action="/api/admin/password">
+				<input type="hidden" name="_csrf" value={csrfToken} />
+				<div class="field">
+					<label for="currentPassword">Current password</label>
+					<input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required />
+				</div>
+				<div class="field">
+					<label for="newPassword">New password</label>
+					<input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="10" required />
+				</div>
+				<div class="field">
+					<label for="confirmPassword">Confirm new password</label>
+					<input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="10" required />
+				</div>
+				<div class="admin-actions">
+					<button class="btn btn-primary" type="submit">Update password</button>
+				</div>
+			</form>
+		</div>
+
+		<div class="admin-card">
+			<div class="admin-card-head">
+				<div>
+					<h2>Profile</h2>
+					<p>Admin account details. User management is planned for a later phase.</p>
+				</div>
+			</div>
+			{account && (
+				<div class="admin-table-wrap">
+					<table class="admin-table">
+						<tbody>
+							<tr><th>Name</th><td><strong>{account.name}</strong></td></tr>
+							<tr><th>Email</th><td>{account.email}</td></tr>
+							<tr><th>Role</th><td><span class="badge badge-lang">{account.role}</span></td></tr>
+							<tr>
+								<th>Created (UTC)</th>
+								<td>{new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(account.createdAt))}</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			)}
+		</div>
+	</div>
+</AdminLayout>

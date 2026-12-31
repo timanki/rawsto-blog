@@ -1,0 +1,16 @@
+# Local development secrets for `astro dev` / `wrangler dev` (copy to .dev.vars, never commit).
+# Used by `npm run db:seed:local` to create/update the admin account.
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=change-me-12345
+ADMIN_NAME=Admin
+
+# Canonical public origin (optional; defaults to https://blog.rawsto.co)
+PUBLIC_SITE_URL=https://blog.rawsto.co
+
+# OpenRouter API key for the admin "Translate with AI" modal (server-side only; never exposed to the browser).
+# Without it the Translate with AI button opens a "not configured" message.
+OPENROUTER_API_KEY=
+
+# Optional OpenRouter-compatible endpoint override for local mocks/tests
+# (defaults to https://openrouter.ai/api/v1/chat/completions).
+# OPENROUTER_API_URL=

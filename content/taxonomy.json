@@ -1,0 +1,61 @@
+{
+  "categories": [
+    {
+      "key": "comparisons",
+      "id": "34f935c1-9dcf-4821-b305-7cac725ac4cc",
+      "translations": {
+        "en": { "name": "Comparisons", "slug": "comparisons" },
+        "es": { "name": "Comparativas", "slug": "comparativas" },
+        "hi": { "name": "तुलना", "slug": "tulna" },
+        "zh": { "name": "对比", "slug": "duibi" },
+        "id": { "name": "Perbandingan", "slug": "perbandingan" }
+      }
+    },
+    {
+      "key": "product",
+      "id": "da83fc43-8e66-408c-82f2-abc07dc0d309",
+      "translations": {
+        "en": { "name": "Product", "slug": "product" },
+        "es": { "name": "Producto", "slug": "producto" },
+        "hi": { "name": "उत्पाद", "slug": "utpad" },
+        "zh": { "name": "产品", "slug": "chanpin" },
+        "id": { "name": "Produk", "slug": "produk" }
+      }
+    },
+    {
+      "key": "workflows",
+      "id": "597c61c1-eb28-4881-805a-77f496a9655f",
+      "translations": {
+        "en": { "name": "Workflows", "slug": "workflows" },
+        "es": { "name": "Flujos de trabajo", "slug": "flujos-de-trabajo" },
+        "hi": { "name": "वर्कफ़्लो", "slug": "warkflo" },
+        "zh": { "name": "工作流", "slug": "gongzuoliu" },
+        "id": { "name": "Alur kerja", "slug": "alur-kerja" }
+      }
+    },
+    {
+      "key": "how-to",
+      "id": "e03f3100-75e4-4fea-ac75-9490823ed1b0",
+      "translations": {
+        "en": { "name": "How-to", "slug": "how-to" },
+        "es": { "name": "Cómo hacer", "slug": "como-hacer" },
+        "hi": { "name": "कैसे करें", "slug": "kaise-karen" },
+        "zh": { "name": "操作指南", "slug": "caozuo-zhinan" },
+        "id": { "name": "Panduan", "slug": "panduan" }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "key": "conclusion",
+      "id": "16f49ac5-41a3-4f61-8918-f581d587e670",
+      "translations": {
+        "en": { "name": "Conclusion", "slug": "conclusion" },
+        "es": { "name": "Conclusión", "slug": "conclusion" },
+        "hi": { "name": "निष्कर्ष", "slug": "nishkarsh" },
+        "zh": { "name": "结论", "slug": "jielun" },
+        "id": { "name": "Kesimpulan", "slug": "kesimpulan" }
+      }
+    }
+  ]
+}

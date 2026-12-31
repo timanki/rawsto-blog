@@ -1,0 +1,237 @@
+/*
+ * Blog-level additions on top of the copied Rawsto component CSS.
+ * Keeps the design-system tokens/primitives untouched; only adds:
+ *   - hidden attribute + no-JS shimmer safety
+ *   - search focus ring
+ *   - blog home page (/)
+ *   - 404 page helpers
+ */
+
+/* The hidden attribute must win over component display rules (.post, .blog-cards, ...). */
+[hidden] {
+	display: none !important;
+}
+
+/* Without JS the card media never gets .is-loaded, so don't loop the shimmer forever. */
+html:not(.js) .media::before {
+	animation: none;
+	opacity: 0;
+}
+
+/* Visible keyboard focus for the search field (input itself keeps outline:none from post-list.css). */
+.posts-search:focus-within {
+	border-color: var(--ring);
+}
+
+/* A long, nowrap breadcrumb title must not expand the mobile aside grid column. */
+.post-breadcrumb [aria-current='page'] {
+	min-width: 0;
+}
+@media (max-width: 900px) {
+	.post-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.post-aside {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (max-width: 560px) {
+	.post-aside {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ---------- Blog home (/) ---------- */
+.home-hero .eyebrow {
+	position: relative;
+	z-index: 1;
+	margin-bottom: 16px;
+}
+.home-hero h1 {
+	max-width: 16ch;
+}
+.home-hero .lead {
+	max-width: 56ch;
+}
+.home-hero-actions {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px 22px;
+	margin-top: 26px;
+}
+
+.list-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	justify-content: space-between;
+	gap: 18px;
+	margin-bottom: 22px;
+}
+.list-head .eyebrow {
+	margin-bottom: 4px;
+}
+.list-head h2 {
+	margin: 0;
+	font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+@media (max-width: 560px) {
+	.home-hero .eyebrow {
+		margin-bottom: 12px;
+	}
+	.home-hero-actions {
+		margin-top: 22px;
+		gap: 12px 18px;
+	}
+}
+
+/* ---------- Category chips (cards, detail hero, archive) ---------- */
+.post-cats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.post-cat {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+	background: var(--accent-soft);
+	color: var(--accent);
+	font-family: var(--font);
+	font-size: 0.64rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	line-height: 1.25;
+	text-transform: uppercase;
+	white-space: nowrap;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease,
+		border-color 0.15s ease;
+}
+.post-cat:hover {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--bg);
+}
+.post-badges {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.post-badges .post-cat {
+	font-size: 0.66rem;
+	padding: 4px 10px;
+}
+
+/* ---------- Footer language dropdown (below copyright) ---------- */
+.lang-switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	width: fit-content;
+	max-width: 100%;
+}
+.lang-switch-globe {
+	position: absolute;
+	left: 11px;
+	font-size: 0.95rem;
+	color: var(--faint);
+	pointer-events: none;
+}
+.lang-switch-select {
+	appearance: none;
+	-webkit-appearance: none;
+	min-width: 158px;
+	max-width: 100%;
+	height: 36px;
+	padding: 0 34px 0 32px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-control);
+	background: var(--surface);
+	color: var(--text);
+	font-family: var(--font);
+	font-size: 0.82rem;
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease;
+}
+.lang-switch-select:hover {
+	background: var(--surface-2);
+}
+.lang-switch-select:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+	border-radius: var(--radius-control);
+}
+.lang-switch-caret {
+	position: absolute;
+	right: 12px;
+	font-size: 0.85rem;
+	color: var(--muted);
+	pointer-events: none;
+}
+.lang-switch-fallback {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.8rem;
+}
+.lang-switch-fallback a {
+	color: var(--muted);
+}
+.lang-switch-fallback a:hover {
+	color: var(--text);
+}
+
+/* ---------- Script fallbacks for Devanagari & Simplified Chinese ---------- */
+/* Bricolage Grotesque and Geist Sans cover Latin only. Keep the Rawsto fonts first and
+   append script-appropriate system fallbacks; no extra font families are bundled. */
+html[lang='hi'] {
+	--font: 'Geist Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', ui-sans-serif, system-ui, sans-serif;
+	--font-display:
+		'Bricolage Grotesque Variable', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal',
+		'Geist Sans', ui-sans-serif, system-ui, sans-serif;
+}
+html[lang='zh'] {
+	--font: 'Geist Sans', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB',
+		ui-sans-serif, system-ui, sans-serif;
+	--font-display:
+		'Bricolage Grotesque Variable', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC',
+		'Hiragino Sans GB', 'Geist Sans', ui-sans-serif, system-ui, sans-serif;
+}
+html[lang='hi'] body,
+html[lang='zh'] body {
+	line-height: 1.7;
+}
+html[lang='hi'] :is(h1, h2, h3, h4) {
+	letter-spacing: 0;
+	line-height: 1.28;
+}
+html[lang='hi'] :is(.post-hero h1, .page-hero h1, .home-hero h1) {
+	line-height: 1.22;
+}
+html[lang='zh'] :is(h1, h2, h3, h4) {
+	letter-spacing: 0;
+}
+html[lang='zh'] .post-hero h1 {
+	letter-spacing: -0.01em;
+	line-height: 1.15;
+}
+html[lang='zh'] .prose p,
+html[lang='zh'] .prose li {
+	line-height: 1.85;
+}

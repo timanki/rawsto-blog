@@ -1,0 +1,12 @@
+---
+import CategoryView from '../../components/views/CategoryView.astro';
+import NotFoundView from '../../components/views/NotFoundView.astro';
+import { getCategoryPageData } from '../../lib/server/blog';
+
+// English category archive: /category/{slug}. Unknown slugs → 404.
+const { slug } = Astro.params;
+const data = await getCategoryPageData('en', slug ?? '');
+if (!data) Astro.response.status = 404;
+---
+
+{data ? <CategoryView locale="en" category={data.category} posts={data.posts} /> : <NotFoundView />}

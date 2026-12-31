@@ -1,0 +1,3 @@
+interface:
+  display_name: "Rawsto Blog Handover"
+  short_description: "Entry point for building blog.rawsto.co from the Rawsto design system, header, footer, and guide page skills"

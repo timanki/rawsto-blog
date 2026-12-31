@@ -1,0 +1,118 @@
+---
+import { LOCALES, isLocale, type LocaleCode } from '../i18n/locales';
+import { SITE_ORIGIN } from '../lib/blog/site';
+import type { JsonLdObject } from '../lib/blog/post-seo';
+
+type JsonLdInput =
+	| JsonLdObject
+	| JsonLdObject[]
+	| ((origin: string) => JsonLdObject | JsonLdObject[])
+	| null;
+
+interface Props {
+	title: string;
+	description: string;
+	/** Canonical path on the blog origin, e.g. '/', '/es', '/{slug}', '/{lang}/{slug}'. */
+	path: string;
+	/** Page locale (controls og:locale and alternate locales). */
+	lang?: LocaleCode;
+	/** hreflang alternates for this page (paths or absolute URLs). */
+	alternates?: { lang: string; href: string }[];
+	/** x-default path/URL (English default). */
+	xDefault?: string | null;
+	image?: string;
+	imageAlt?: string;
+	imageWidth?: number | null;
+	imageHeight?: number | null;
+	type?: 'website' | 'article';
+	publishedTime?: string | null;
+	modifiedTime?: string | null;
+	jsonLd?: JsonLdInput;
+	noindex?: boolean;
+}
+
+const {
+	title,
+	description,
+	path,
+	lang = 'en',
+	alternates = [],
+	xDefault = null,
+	image = '/og.png',
+	imageAlt = '',
+	imageWidth = null,
+	imageHeight = null,
+	type = 'website',
+	publishedTime = null,
+	modifiedTime = null,
+	jsonLd = null,
+	noindex = false
+} = Astro.props;
+
+// Canonical origin is always the configured production blog origin (PUBLIC_SITE_URL),
+// never the dev/preview host. Trailing slashes are stripped.
+const origin = SITE_ORIGIN.replace(/\/+$/, '');
+const absolute = (value: string) => (value.startsWith('http') ? value : `${origin}${value}`);
+const canonical = absolute(path.startsWith('/') ? path : `/${path}`);
+const imageUrl = image.startsWith('http') ? image : `${origin}${image}`;
+const altText = imageAlt || title;
+const resolvedImageWidth = imageWidth ?? (image === '/og.png' ? 1200 : null);
+const resolvedImageHeight = imageHeight ?? (image === '/og.png' ? 630 : null);
+
+const ogLocale = (LOCALES[lang] ?? LOCALES.en).ogLocale;
+const alternateOgLocales = [
+	...new Set(
+		alternates
+			.filter((alt) => alt.lang !== lang && isLocale(alt.lang))
+			.map((alt) => LOCALES[alt.lang as LocaleCode].ogLocale)
+	)
+];
+
+let jsonLdString = '';
+if (jsonLd) {
+	const value = typeof jsonLd === 'function' ? jsonLd(origin) : jsonLd;
+	jsonLdString = JSON.stringify(value).replace(/</g, '\\u003c');
+}
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+{!noindex && <link rel="canonical" href={canonical} />}
+{noindex && <meta name="robots" content="noindex, follow" />}
+{!noindex && alternates.map((alt) => (
+	<link rel="alternate" hreflang={alt.lang} href={absolute(alt.href)} />
+))}
+{!noindex && xDefault && <link rel="alternate" hreflang="x-default" href={absolute(xDefault)} />}
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content="Rawsto" />
+<meta property="og:locale" content={ogLocale} />
+{alternateOgLocales.map((locale) => (
+	<meta property="og:locale:alternate" content={locale} />
+))}
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:alt" content={altText} />
+{resolvedImageWidth && resolvedImageHeight && (
+	<>
+		<meta property="og:image:width" content={String(resolvedImageWidth)} />
+		<meta property="og:image:height" content={String(resolvedImageHeight)} />
+	</>
+)}
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={altText} />
+
+{type === 'article' && publishedTime && (
+	<meta property="article:published_time" content={publishedTime} />
+)}
+{type === 'article' && modifiedTime && (
+	<meta property="article:modified_time" content={modifiedTime} />
+)}
+
+{jsonLdString && <script is:inline type="application/ld+json" set:html={jsonLdString} />}

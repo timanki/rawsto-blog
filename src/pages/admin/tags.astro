@@ -1,0 +1,150 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Flash from '../../components/admin/Flash.astro';
+import { getDb } from '../../db';
+import { listTagsAdmin } from '../../lib/server/admin';
+import { getLanguages } from '../../lib/server/settings';
+
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken ?? '';
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const notice = Astro.url.searchParams.get('notice');
+const error = Astro.url.searchParams.get('error');
+const db = getDb();
+const languages = (await getLanguages(db)).filter((language) => language.isActive);
+const tags = await listTagsAdmin(db);
+const labelOf = (tag: (typeof tags)[number]) =>
+	tag.translations.find((t) => t.languageCode === 'en')?.name ??
+	tag.translations[0]?.name ??
+	'Untitled';
+---
+
+<AdminLayout title="Tags" user={user} csrfToken={csrfToken} active="tags">
+	<div class="admin-page-head">
+		<div>
+			<h1>Tags</h1>
+			<p>Shared tags with translated names and slugs. Public tag pages come later.</p>
+		</div>
+	</div>
+
+	<Flash notice={notice} error={error} />
+
+	<div class="admin-card">
+		<div class="admin-card-head">
+			<div>
+				<h2>New tag</h2>
+				<p>Creates the tag and its first translation.</p>
+			</div>
+		</div>
+		<form class="admin-form" method="post" action="/api/admin/taxonomy">
+			<input type="hidden" name="_csrf" value={csrfToken} />
+			<input type="hidden" name="entity" value="tag" />
+			<input type="hidden" name="intent" value="create" />
+			<div class="admin-form-row cols-3">
+				<div class="field">
+					<label for="new-language">Language</label>
+					<select id="new-language" name="languageId" required>
+						{languages.map((language) => (
+							<option value={language.id}>{language.nativeName} ({language.code})</option>
+						))}
+					</select>
+				</div>
+				<div class="field">
+					<label for="new-name">Name</label>
+					<input id="new-name" name="name" type="text" maxlength="120" required />
+				</div>
+				<div class="field">
+					<label for="new-slug">Slug (optional)</label>
+					<input id="new-slug" name="slug" type="text" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto from name" />
+				</div>
+			</div>
+			<div class="admin-actions">
+				<button class="btn btn-primary btn-sm" type="submit">Create tag</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="admin-stack" style="margin-top:16px">
+		{tags.length === 0 && <div class="admin-empty">No tags yet.</div>}
+		{tags.map((tag) => {
+			const missing = languages.filter((language) => !tag.translations.some((t) => t.languageId === language.id));
+			return (
+				<div class="admin-card">
+					<div class="admin-card-head">
+						<div>
+							<h2>{labelOf(tag)}</h2>
+							<p>{tag.translations.length} translation(s)</p>
+						</div>
+						<form method="post" action="/api/admin/taxonomy" data-confirm="Delete this tag and its translations?">
+							<input type="hidden" name="_csrf" value={csrfToken} />
+							<input type="hidden" name="entity" value="tag" />
+							<input type="hidden" name="intent" value="delete" />
+							<input type="hidden" name="entityId" value={tag.id} />
+							<input type="hidden" name="languageId" value={languages[0]?.id ?? ''} />
+							<button class="btn btn-danger btn-sm" type="submit">Delete</button>
+						</form>
+					</div>
+
+					<div class="admin-form" style="gap:12px">
+						{tag.translations.map((translation) => (
+							<form class="admin-form" method="post" action="/api/admin/taxonomy">
+								<input type="hidden" name="_csrf" value={csrfToken} />
+								<input type="hidden" name="entity" value="tag" />
+								<input type="hidden" name="intent" value="update" />
+								<input type="hidden" name="entityId" value={tag.id} />
+								<input type="hidden" name="translationId" value={translation.id} />
+								<input type="hidden" name="languageId" value={translation.languageId} />
+								<div class="admin-form-row cols-3">
+									<div class="field">
+										<span class="field-label">Language</span>
+										<div><span class="badge badge-lang">{translation.languageCode}</span> {translation.languageNative}</div>
+									</div>
+									<div class="field">
+										<label for={`name-${translation.id}`}>Name</label>
+										<input id={`name-${translation.id}`} name="name" type="text" maxlength="120" required value={translation.name} />
+									</div>
+									<div class="field">
+										<label for={`slug-${translation.id}`}>Slug</label>
+										<input id={`slug-${translation.id}`} name="slug" type="text" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required value={translation.slug} />
+									</div>
+								</div>
+								<div><button class="btn btn-primary btn-sm" type="submit">Save translation</button></div>
+							</form>
+						))}
+					</div>
+
+					{missing.length > 0 && (
+						<details style="margin-top:14px">
+							<summary class="field-label" style="cursor:pointer">Add another language ({missing.length})</summary>
+							{missing.map((language) => (
+								<form class="admin-form" method="post" action="/api/admin/taxonomy" style="margin-top:12px">
+									<input type="hidden" name="_csrf" value={csrfToken} />
+									<input type="hidden" name="entity" value="tag" />
+									<input type="hidden" name="intent" value="update" />
+									<input type="hidden" name="entityId" value={tag.id} />
+									<input type="hidden" name="languageId" value={language.id} />
+									<div class="admin-form-row cols-3">
+										<div class="field">
+											<span class="field-label">Language</span>
+											<div><span class="badge badge-lang">{language.code}</span> {language.nativeName}</div>
+										</div>
+										<div class="field">
+											<label for={`add-name-${tag.id}-${language.id}`}>Name</label>
+											<input id={`add-name-${tag.id}-${language.id}`} name="name" type="text" maxlength="120" required />
+										</div>
+										<div class="field">
+											<label for={`add-slug-${tag.id}-${language.id}`}>Slug (optional)</label>
+											<input id={`add-slug-${tag.id}-${language.id}`} name="slug" type="text" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto from name" />
+										</div>
+									</div>
+									<div><button class="btn btn-ghost btn-sm" type="submit">Add {language.nativeName} translation</button></div>
+								</form>
+							))}
+						</details>
+					)}
+				</div>
+			);
+		})}
+	</div>
+</AdminLayout>

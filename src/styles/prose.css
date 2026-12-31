@@ -1,0 +1,578 @@
+/*
+ * Rawsto post article typography (.prose.article-prose.post-prose)
+ *
+ * Two parts:
+ *   1. Upstream-exact rules copied from rawsto.co src/routes/layout.css (29 Dec 2026).
+ *      Only a small subset existed there (h2/h3/p/ul).
+ *   2. Blog-grade completion (marked "BLOG-GRADE") required so published articles do not
+ *      inherit the upstream gaps: ordered lists had no markers, links had no affordance,
+ *      <strong> stayed muted, and blockquotes/code/tables/figures/checklists were unstyled.
+ *
+ * Requires tokens.css (rawsto-design-system). Load before/after other post CSS; class
+ * names are scoped under .prose so specificity stays predictable.
+ */
+
+/* ---------- 1. Upstream-exact base ---------- */
+.prose {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	max-width: 72ch;
+}
+.prose h2 {
+	font-size: 1.35rem;
+	margin-top: 14px;
+}
+.prose p {
+	font-size: 0.95rem;
+	line-height: 1.72;
+}
+.prose ul {
+	padding-left: 20px;
+	list-style: disc;
+	color: var(--muted);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	font-size: 0.95rem;
+	line-height: 1.6;
+}
+.article-prose {
+	margin-top: 12px;
+}
+.post-prose {
+	max-width: none;
+	margin-top: 0;
+}
+.post-prose.article-prose {
+	margin-top: 0;
+}
+.post-prose :is(h2, h3) {
+	scroll-margin-top: 100px;
+}
+.post-prose h2 {
+	font-size: 1.55rem;
+	margin-top: 20px;
+}
+.post-prose h3 {
+	font-size: 1.15rem;
+	margin-top: 16px;
+}
+
+/* ---------- 2. BLOG-GRADE completion ---------- */
+.prose {
+	overflow-wrap: break-word;
+}
+.prose > :first-child {
+	margin-top: 0;
+}
+.prose h4 {
+	margin-top: 12px;
+	font-family: var(--font-display);
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.4;
+	color: var(--text);
+}
+
+/* Inline emphasis + links */
+.prose strong,
+.prose b {
+	color: var(--text);
+	font-weight: 700;
+}
+.prose em,
+.prose i {
+	font-style: italic;
+}
+.prose a {
+	color: var(--accent);
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+	overflow-wrap: anywhere;
+	transition:
+		color 0.15s ease,
+		text-decoration-color 0.15s ease;
+}
+.prose a:hover {
+	color: var(--accent-deep);
+	text-decoration-color: currentColor;
+}
+.prose mark {
+	padding: 0 0.15em;
+	border-radius: 3px;
+	background: var(--accent-soft);
+	color: var(--text);
+}
+
+/* Ordered + unordered lists (fixes missing <ol> markers upstream) */
+.prose ol {
+	padding-left: 22px;
+	list-style: decimal;
+	color: var(--muted);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	font-size: 0.95rem;
+	line-height: 1.6;
+}
+.prose li {
+	padding-left: 2px;
+}
+.prose li::marker {
+	color: var(--faint);
+	font-variant-numeric: tabular-nums;
+}
+.prose li > ul,
+.prose li > ol {
+	margin-top: 8px;
+	gap: 6px;
+}
+.prose li > p + p {
+	margin-top: 8px;
+}
+.prose ul ul {
+	list-style: circle;
+}
+.prose li > input[type='checkbox'] {
+	margin-inline-end: 6px;
+	accent-color: var(--accent);
+}
+
+/* Blockquotes */
+.prose blockquote {
+	margin: 4px 0;
+	padding: 4px 0 4px 18px;
+	border-left: 2px solid var(--accent);
+	color: var(--text);
+	font-family: var(--font-display);
+	font-size: 1.12rem;
+	font-weight: 500;
+	line-height: 1.5;
+	letter-spacing: -0.01em;
+}
+.prose blockquote p {
+	font-size: inherit;
+	line-height: inherit;
+	color: inherit;
+}
+.prose blockquote p + p {
+	margin-top: 10px;
+}
+.prose blockquote cite {
+	display: block;
+	margin-top: 8px;
+	font-family: var(--font);
+	font-size: 0.8rem;
+	font-style: normal;
+	font-weight: 400;
+	color: var(--faint);
+}
+
+/* Inline code, keyboard keys, code blocks */
+.prose code,
+.prose kbd {
+	font-family: var(--mono);
+	font-size: 0.86em;
+	padding: 0.15em 0.4em;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--surface-2);
+	color: var(--text);
+}
+.prose kbd {
+	border-bottom-width: 2px;
+	font-size: 0.8em;
+}
+.prose pre {
+	margin: 4px 0;
+	padding: 18px 20px;
+	overflow-x: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	background: var(--surface-2);
+	color: var(--text);
+	font-family: var(--mono);
+	font-size: 0.86rem;
+	line-height: 1.65;
+	tab-size: 2;
+	scrollbar-width: thin;
+}
+.prose pre code {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font-size: inherit;
+	white-space: pre;
+}
+
+/* Images and figures (supports plain <img> and EditorPane figure.note-image) */
+.prose img {
+	max-width: 100%;
+	height: auto;
+}
+.prose p img {
+	margin-block: 4px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	background: var(--surface-2);
+}
+.prose figure {
+	margin: 4px 0 0;
+}
+.prose figure img {
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	background: var(--surface-2);
+}
+.prose figcaption {
+	padding: 8px 2px 0;
+	font-size: 0.78rem;
+	line-height: 1.5;
+	color: var(--faint);
+}
+.prose figure.note-image {
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	margin-top: 4px;
+}
+.prose figure.note-image img {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	border-radius: var(--radius-card);
+}
+.prose figure.note-image[data-sized='true'] img,
+.prose figure.note-image[data-size='wide'] img,
+.prose figure.note-image[data-size='full'] img {
+	width: 100%;
+}
+.prose figure.note-image[data-size='wide'],
+.prose figure.note-image[data-size='full'] {
+	width: 100%;
+}
+.prose figure.note-image[data-align='center'] {
+	margin-inline: auto;
+}
+.prose figure.note-image[data-align='center'] figcaption {
+	text-align: center;
+}
+.prose figure.note-image[data-align='right'] {
+	margin-inline-start: auto;
+}
+.prose figure.note-image[data-align='right'] figcaption {
+	text-align: end;
+}
+.prose figure.note-image figcaption[hidden] {
+	display: none;
+}
+
+/* Tables - wrap CMS tables in <div class="table-scroll"> for horizontal scrolling */
+.prose .table-scroll {
+	width: 100%;
+	overflow-x: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	background: var(--surface);
+	scrollbar-width: thin;
+}
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.9rem;
+	line-height: 1.55;
+}
+.prose .table-scroll table {
+	min-width: 100%;
+}
+.prose > table {
+	display: block;
+	overflow-x: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	background: var(--surface);
+	scrollbar-width: thin;
+}
+.prose th,
+.prose td {
+	padding: 11px 14px;
+	text-align: start;
+	vertical-align: top;
+}
+.prose th {
+	background: var(--surface-2);
+	color: var(--text);
+	font-size: 0.82rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.prose td {
+	border-top: 1px solid var(--border);
+	color: var(--muted);
+}
+.prose tfoot td {
+	background: var(--surface-2);
+	color: var(--text);
+	font-weight: 600;
+}
+.prose table > caption {
+	caption-side: bottom;
+	padding: 8px 2px 0;
+	font-size: 0.78rem;
+	line-height: 1.5;
+	color: var(--faint);
+	text-align: start;
+}
+
+/* EditorPane checklist output: <ul class="checklist"><li data-checked="true">...</li></ul> */
+.prose ul.checklist {
+	padding-left: 0;
+	list-style: none;
+}
+.prose ul.checklist li {
+	position: relative;
+	padding-left: 1.7em;
+}
+.prose ul.checklist li::before {
+	content: '';
+	position: absolute;
+	left: 0.05em;
+	top: 0.32em;
+	width: 1em;
+	height: 1em;
+	border: 1.5px solid var(--border-strong);
+	border-radius: 4px;
+	background: transparent;
+}
+.prose ul.checklist li::after {
+	content: '';
+	position: absolute;
+	left: 0.05em;
+	top: 0.32em;
+	width: 1em;
+	height: 1em;
+	transform: scale(0);
+	background-color: #0b0b0d;
+	-webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' viewBox='0 0 24 24'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' viewBox='0 0 24 24'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+	-webkit-mask-position: 50%;
+	mask-position: 50%;
+	-webkit-mask-size: 100%;
+	mask-size: 100%;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	pointer-events: none;
+}
+.prose ul.checklist li[data-checked='true']::before {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+.prose ul.checklist li[data-checked='true']::after {
+	transform: scale(1);
+}
+.prose ul.checklist li[data-checked='true'] {
+	color: var(--faint);
+	text-decoration: line-through;
+}
+.prose ul.checklist li input[type='checkbox'] {
+	display: none;
+}
+
+/* Divider */
+.prose hr {
+	width: 100%;
+	height: 1px;
+	margin: 12px 0;
+	border: 0;
+	background: var(--border-strong);
+}
+
+/* EditorPane multi-column + collapsible blocks (publish view: no editor gutter padding) */
+.prose .note-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px;
+	margin: 4px 0;
+}
+.prose .note-columns[data-columns='3'] {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.prose .note-column {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+.prose .note-collapsible {
+	margin: 4px 0;
+	padding: 2px 14px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	background: var(--surface);
+}
+.prose .note-collapsible > summary {
+	padding: 9px 0;
+	font-weight: 600;
+	color: var(--text);
+	cursor: pointer;
+}
+.prose .note-collapsible-body {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 0 0 12px;
+}
+
+@media (max-width: 720px) {
+	.prose .note-columns,
+	.prose .note-columns[data-columns='3'] {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* ---------- Editorial blocks: cards, callouts, conclusion tag ---------- */
+.prose .post-cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+	margin: 6px 0;
+}
+.prose .post-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	padding: 18px 18px 16px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	background:
+		linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 55%),
+		var(--surface);
+}
+.prose .post-card-kicker {
+	display: inline-flex;
+	align-items: center;
+	width: fit-content;
+	padding: 3px 8px;
+	border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+	border-radius: var(--radius-pill);
+	background: var(--accent-soft);
+	color: var(--accent);
+	font-family: var(--font);
+	font-size: 0.62rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	line-height: 1.25;
+	text-transform: uppercase;
+}
+.prose .post-card-title {
+	color: var(--text);
+	font-family: var(--font-display);
+	font-size: 1.02rem;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.35;
+}
+.prose .post-card p {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.9rem;
+	line-height: 1.62;
+}
+.prose .post-card .post-card-title + p {
+	margin-top: -2px;
+}
+.prose .post-card-link {
+	margin-top: auto;
+	padding-top: 2px;
+	font-size: 0.82rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+.prose .post-card-link::after {
+	content: ' \2192';
+}
+.prose .post-card-link:hover {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+.prose .post-callout {
+	padding: 14px 18px;
+	border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+	border-left: 3px solid var(--accent);
+	border-radius: var(--radius-control);
+	background: var(--accent-soft);
+}
+.prose .post-callout p {
+	margin: 0;
+	font-size: 0.92rem;
+	line-height: 1.65;
+}
+.prose .post-callout p + p {
+	margin-top: 8px;
+}
+.prose .post-conclusion {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 10px;
+	padding: 24px 24px 22px;
+	border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+	border-radius: var(--radius-surface);
+	background:
+		radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #f97316 10%, transparent), transparent 55%),
+		radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+		var(--surface);
+}
+.prose .post-conclusion-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	width: fit-content;
+	padding: 4px 11px;
+	border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+	border-radius: var(--radius-pill);
+	background: var(--accent-soft);
+	color: var(--accent);
+	font-family: var(--font);
+	font-size: 0.66rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	line-height: 1.3;
+	text-transform: uppercase;
+}
+.prose .post-conclusion-tag::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #8b5cf6, #ec4899 55%, #f97316);
+}
+.prose .post-conclusion h2 {
+	margin-top: 0;
+	font-size: 1.4rem;
+}
+.prose .post-conclusion h3 {
+	margin-top: 4px;
+}
+.prose .post-conclusion > :last-child {
+	margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+	.prose .post-cards {
+		grid-template-columns: 1fr;
+	}
+	.prose .post-conclusion {
+		padding: 20px 18px 18px;
+	}
+}

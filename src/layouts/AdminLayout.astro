@@ -1,0 +1,90 @@
+---
+import '../styles/tokens.css';
+import '../styles/admin.css';
+import BrandMark from '../components/BrandMark.astro';
+
+interface Props {
+	title: string;
+	user: { id: string; name: string; email: string; role: string };
+	csrfToken: string;
+	active?: string;
+	bodyClass?: string;
+}
+
+const { title, user, csrfToken, active = '', bodyClass = '' } = Astro.props;
+const nav = [
+	{ key: 'dashboard', href: '/admin', label: 'Dashboard' },
+	{ key: 'posts', href: '/admin/posts', label: 'Posts' },
+	{ key: 'categories', href: '/admin/categories', label: 'Categories' },
+	{ key: 'tags', href: '/admin/tags', label: 'Tags' },
+	{ key: 'media', href: '/admin/media', label: 'Media' },
+	{ key: 'settings', href: '/admin/settings', label: 'Settings' }
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<script is:inline>
+			(function () {
+				var root = document.documentElement;
+				root.classList.add('js');
+				try {
+					var theme = localStorage.getItem('rawsto-theme');
+					if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
+				} catch (error) {
+					/* storage unavailable - keep the default dark theme */
+				}
+			})();
+		</script>
+		<title>{title} · Rawsto Admin</title>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	</head>
+	<body class={`admin-body ${bodyClass}`}>
+		<a class="skip-link" href="#admin-main">Skip to content</a>
+		<header class="admin-topbar">
+			<div class="admin-wrap admin-topbar-inner">
+				<a class="brand admin-brand" href="/admin" aria-label="Rawsto Admin home">
+					<BrandMark />
+					Rawsto
+					<span class="admin-brand-tag">Admin</span>
+				</a>
+				<nav class="admin-nav" aria-label="Admin">
+					{nav.map((item) => (
+						<a
+							href={item.href}
+							class:list={[active === item.key && 'is-active']}
+							aria-current={active === item.key ? 'page' : undefined}
+						>
+							{item.label}
+						</a>
+					))}
+				</nav>
+				<div class="admin-topbar-actions">
+					<a class="admin-user" href="/admin/account" title="Account settings">
+						{user.name}
+					</a>
+					<a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">View site</a>
+					<form method="post" action="/api/admin/logout" class="inline-form">
+						<input type="hidden" name="_csrf" value={csrfToken} />
+						<button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+					</form>
+				</div>
+			</div>
+		</header>
+		<main id="admin-main" class="admin-wrap admin-main">
+			<slot />
+		</main>
+		<script>
+			// Destructive admin forms opt into a confirmation dialog via data-confirm.
+			document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((form) => {
+				form.addEventListener('submit', (event) => {
+					if (!window.confirm(form.dataset.confirm || 'Are you sure?')) event.preventDefault();
+				});
+			});
+		</script>
+	</body>
+</html>

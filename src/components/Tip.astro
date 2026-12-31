@@ -1,0 +1,11 @@
+---
+interface Props {
+	label: string;
+	placement?: 'bottom' | 'top';
+}
+const { label, placement = 'bottom' } = Astro.props;
+---
+
+<span class:list={['tip', placement === 'top' && 'tip-top']}>
+	<span class="tip-pill">{label}</span>
+</span>

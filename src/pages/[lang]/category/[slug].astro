@@ -1,0 +1,16 @@
+---
+import CategoryView from '../../../components/views/CategoryView.astro';
+import NotFoundView from '../../../components/views/NotFoundView.astro';
+import { isLocale, type LocaleCode } from '../../../i18n/locales';
+import { getCategoryPageData } from '../../../lib/server/blog';
+import { isLocaleActive } from '../../../lib/server/settings';
+
+// Localized category archive: /{lang}/category/{localized-slug}. Inactive/unknown → 404.
+const { lang, slug } = Astro.params;
+const active = isLocale(lang) && lang !== 'en' && (await isLocaleActive(lang));
+const locale = active ? (lang as LocaleCode) : null;
+const data = locale ? await getCategoryPageData(locale, slug ?? '') : null;
+if (!data || !locale) Astro.response.status = 404;
+---
+
+{data && locale ? <CategoryView locale={locale} category={data.category} posts={data.posts} /> : <NotFoundView />}

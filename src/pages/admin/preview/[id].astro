@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BrandMark from '../../../components/BrandMark.astro';
+import Icon from '../../../components/Icon.astro';
+import { getDb } from '../../../db';
+import { formatMessage, getMessages } from '../../../i18n';
+import { DEFAULT_LOCALE, isLocale, type LocaleCode } from '../../../i18n/locales';
+import { buildToc, formatPostDate, readMinutes } from '../../../lib/blog/blog-utils';
+import type { BlogPost } from '../../../lib/blog/types';
+import { getPreviewTranslation } from '../../../lib/server/admin';
+import { prepareArticleHtml, getLanguageOptions } from '../../../lib/server/blog';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const row = await getPreviewTranslation(getDb(), Astro.params.id ?? '');
+if (!row) return new Response('Preview not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+
+const locale: LocaleCode = isLocale(row.language.code) ? row.language.code : DEFAULT_LOCALE;
+const t = getMessages(locale);
+const html = prepareArticleHtml(row.translation.content, locale);
+const article = buildToc(html);
+const minutes = readMinutes(html, locale);
+const post: BlogPost = {
+	id: row.post.id,
+	translationId: row.translation.id,
+	key: row.post.relationKey || row.post.id,
+	lang: locale,
+	slug: row.translation.slug,
+	title: row.translation.title,
+	body: row.translation.excerpt,
+	html,
+	img: row.mediaKey ? `/media/${row.mediaKey}` : '',
+	alt: row.translation.featuredAlt?.trim() || row.mediaAlt || '',
+	author: row.authorName ?? '',
+	status: 'draft',
+	date: formatPostDate(new Date(row.translation.publishedAt ?? row.translation.updatedAt), locale),
+	read: formatMessage(t.post.minRead, { n: minutes }),
+	publishedAt: row.translation.publishedAt ?? null,
+	createdAt: row.translation.createdAt,
+	updatedAt: row.translation.updatedAt,
+	metaTitle: row.translation.metaTitle ?? '',
+	metaDescription: row.translation.metaDescription ?? '',
+	canonicalUrl: row.translation.canonicalUrl ?? '',
+	categories: []
+};
+const langOptions = await getLanguageOptions('detail', locale, post.id);
+const backUrl = `/admin/posts/${row.post.id}#translation-${row.language.code}`;
+---
+
+<BaseLayout
+	lang={locale}
+	title={`Preview: ${post.title}`}
+	description={post.body || 'Draft preview'}
+	path={`/admin/preview/${row.translation.id}`}
+	langOptions={langOptions}
+	image={post.img || '/og.png'}
+	imageAlt={post.alt || post.title}
+	noindex
+>
+	<div class="wrap" style="padding-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+		<span class="eyebrow">Preview · {row.translation.status}</span>
+		<span class="kbd-hint">This draft is only visible to signed-in admins and is not indexed.</span>
+		<a class="link-arrow" href={backUrl} style="margin-inline-start:auto">← Back to editor</a>
+	</div>
+
+	<section class="post-hero">
+		<div class:list={['wrap', 'post-hero-inner', !post.img && 'no-media']}>
+			<div class="post-hero-copy">
+				<span class="post-badge"><Icon name="article" /> {t.post.badge}</span>
+				<h1>{post.title}</h1>
+				{post.body && <p class="post-hero-lead">{post.body}</p>}
+			</div>
+			{post.img && (
+				<div class="post-hero-media">
+					<img src={post.img} alt={post.alt || post.title} width="1280" height="800" loading="eager" fetchpriority="high" decoding="async" />
+				</div>
+			)}
+		</div>
+	</section>
+
+	<div class="wrap post-layout">
+		<aside class="post-aside" aria-label={t.post.asideAria}>
+			<nav class="post-breadcrumb" aria-label={t.post.breadcrumbAria}>
+				<span>{t.post.home}</span>
+				<span aria-hidden="true">/</span>
+				<span aria-current="page">{post.title}</span>
+			</nav>
+			<a class="post-author" href="/admin/posts" aria-label="Back to admin">
+				<span class="post-avatar"><BrandMark /></span>
+				<span class="post-author-copy">
+					<strong>{post.author || t.post.authorFallback}</strong>
+					<span>{t.post.authorSubtitle}</span>
+				</span>
+			</a>
+			<div class="post-meta-list">
+				<span><Icon name="calendar-dots" /> {post.date}</span>
+				<span><Icon name="clock" /> {post.read}</span>
+			</div>
+		</aside>
+
+		<article class="post-article">
+			{article.html ? (
+				<div class="prose article-prose post-prose" set:html={article.html} />
+			) : (
+				<p class="kbd-hint">This translation has no content yet. Add content in the editor and save.</p>
+			)}
+		</article>
+	</div>
+</BaseLayout>

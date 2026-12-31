@@ -1,0 +1,3 @@
+interface:
+  display_name: "Rawsto Guide Pages"
+  short_description: "/guide listing and /guide/{slug} article pages with search, TOC, prose, related, and SEO"

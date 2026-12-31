@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../Icon.astro';
+import { getMessages } from '../../i18n';
+import { localeHome } from '../../lib/blog/site';
+import { getLanguageOptions } from '../../lib/server/blog';
+
+// Single 404 view (English chrome, noindex, no canonical/hreflang). Reused by 404.astro and
+// by dynamic pages when a locale is inactive, a slug is unknown, or a translation is a draft.
+const locale = 'en' as const;
+const t = getMessages(locale);
+const langOptions = await getLanguageOptions('notFound', locale);
+---
+
+<BaseLayout
+	lang={locale}
+	title={t.errors.seoTitle}
+	description={t.errors.seoDescription}
+	path="/404"
+	langOptions={langOptions}
+	noindex
+>
+	<section class="page-hero home-hero">
+		<div class="wrap">
+			<p class="eyebrow">{t.errors.badge}</p>
+			<h1>{t.errors.title}</h1>
+			<p class="lead">{t.errors.message}</p>
+			<div class="home-hero-actions">
+				<a class="btn btn-primary" href={localeHome(locale)}>
+					{t.errors.browsePosts}
+					<Icon name="arrow-right" />
+				</a>
+			</div>
+		</div>
+	</section>
+</BaseLayout>

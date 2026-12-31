@@ -1,0 +1,151 @@
+---
+import BrandMark from './BrandMark.astro';
+import Icon from './Icon.astro';
+import LangSwitch from './LangSwitch.astro';
+import { getMessages } from '../i18n';
+import { DEFAULT_LOCALE, type LocaleCode } from '../i18n/locales';
+import { APP_ORIGIN, appGuidesUrl, localeHome, type LangOption } from '../lib/blog/site';
+
+// Rawsto footer for blog.rawsto.co. Columns, labels, order and the 28 tools match
+// rawsto.co; labels come from the shared i18n dictionary, product links (including Guides)
+// resolve against rawsto.co, and Blog points at the localized blog home. The language
+// dropdown sits below the copyright line.
+interface Props {
+	locale?: LocaleCode;
+	langOptions: LangOption[];
+}
+
+const { locale = DEFAULT_LOCALE, langOptions } = Astro.props;
+const t = getMessages(locale);
+const origin = APP_ORIGIN.replace(/\/+$/, '');
+const homeHref = localeHome(locale);
+const guideHref = appGuidesUrl(locale);
+const toolLabels = t.footer.tools as Record<string, string>;
+
+// Same order as rawsto.co Footer.svelte (all 28 tools, rendered row-major in two columns).
+const TOOL_SLUGS = [
+	'word-counter',
+	'character-counter',
+	'paragraph-counter',
+	'sentence-counter',
+	'syllable-counter',
+	'case-converter',
+	'remove-duplicate-lines',
+	'sort-lines-alphabetically',
+	'find-and-replace-text',
+	'remove-extra-spaces',
+	'text-reverser',
+	'reading-time-calculator',
+	'slug-generator',
+	'word-frequency-counter',
+	'line-numbering',
+	'line-counter',
+	'keyword-density-checker',
+	'text-cleaner',
+	'remove-empty-lines',
+	'reverse-line-order',
+	'remove-line-breaks',
+	'column-to-comma-separated-list',
+	'comma-separated-list-to-column',
+	'word-shuffler',
+	'html-entity-encoder-decoder',
+	'random-word-picker',
+	'text-compare',
+	'fancy-text-generator'
+];
+
+const productLinks = [
+	{ href: `${origin}/features`, label: t.footer.links.features },
+	{ href: `${origin}/pricing`, label: t.footer.links.pricing },
+	{ href: guideHref, label: t.footer.links.guides },
+	{ href: homeHref, label: t.footer.links.blog },
+	{ href: `${origin}/about`, label: t.footer.links.about },
+	{ href: `${origin}/releases`, label: t.footer.links.releases }
+];
+
+const supportLinks = [
+	{ href: `${origin}/contact`, label: t.footer.links.contact },
+	{ href: `${origin}/contact`, label: t.footer.links.helpSupport },
+	{ href: `${origin}/contact`, label: t.footer.links.reportAbuse }
+];
+
+const legalLinks = [
+	{ href: `${origin}/terms`, label: t.footer.links.terms },
+	{ href: `${origin}/privacy`, label: t.footer.links.privacy },
+	{ href: `${origin}/cookies`, label: t.footer.links.cookies }
+];
+
+const toolLinks = TOOL_SLUGS.map((slug) => ({
+	href: `${origin}/tools/${slug}`,
+	label: toolLabels[slug] ?? slug
+}));
+---
+
+<footer class="footer">
+	<div class="wrap">
+		<div class="footer-grid">
+			<div class="footer-brand">
+				<a class="brand" href={homeHref} aria-label={t.common.brandAria}>
+					<BrandMark />
+					Rawsto
+				</a>
+				{locale === 'en' ? (
+					<span class="footer-made">
+						Made with{" "}
+						<Icon name="heart" class="i" />
+						<span class="sr-only">love</span>{" "}
+						in the browser
+					</span>
+				) : (
+					<span class="footer-made">
+						<Icon name="heart" class="i" />
+						<span>{t.footer.madeWith}</span>
+					</span>
+				)}
+				<span class="footer-copy">&copy; 2026 Rawsto</span>
+				<LangSwitch locale={locale} label={t.common.language} options={langOptions} />
+			</div>
+
+			<div>
+				<h4 class="footer-heading">{t.footer.headings.product}</h4>
+				<ul class="footer-list">
+					{productLinks.map((link) => (
+						<li><a href={link.href}>{link.label}</a></li>
+					))}
+				</ul>
+			</div>
+
+			<div class="footer-stack">
+				<div>
+					<h4 class="footer-heading">{t.footer.headings.support}</h4>
+					<ul class="footer-list">
+						{supportLinks.map((link) => (
+							<li><a href={link.href}>{link.label}</a></li>
+						))}
+					</ul>
+				</div>
+				<div>
+					<h4 class="footer-heading">{t.footer.headings.legal}</h4>
+					<ul class="footer-list">
+						{legalLinks.map((link) => (
+							<li><a href={link.href}>{link.label}</a></li>
+						))}
+					</ul>
+				</div>
+			</div>
+
+			<div class="footer-tools">
+				<h4 class="footer-heading">
+					<a href={`${origin}/tools`}>{t.footer.headings.tools}</a>
+				</h4>
+				<ul class="footer-tools-list">
+					{toolLinks.map((link) => (
+						<li><a href={link.href}>{link.label}</a></li>
+					))}
+				</ul>
+			</div>
+		</div>
+
+		<div class="footer-wordmark" aria-hidden="true">Rawsto</div>
+	</div>
+</footer>

@@ -1,0 +1,105 @@
+<!--
+  Rawsto vs {{Competitor}} — article skeleton for the blog CMS (TipTap / sanitize-html safe).
+  Replace {{PLACEHOLDERS}}. Repeat the "feature area" block 2–4 times.
+  RULES: no links to any site other than https://rawsto.co/... and published internal /{slug}
+  (blog post detail on blog.rawsto.co; product guides on rawsto.co use https://rawsto.co/guide/{slug});
+  competitor names are plain text; tables stay inside <div class="table-scroll">; no emoji icons.
+  Add 1-3 internal backlinks to published editorial posts (e.g. /rawsto-ai-assistant,
+  /import-pdf-word-ocr-notes, /code-blocks-syntax-highlighting) where relevant, with the same
+  links in the same order across all 5 locales. End the article with the .post-conclusion block
+  below (localized tag chip). Do NOT add a TOC, related posts, H1, <style> or <script> - the
+  blog renders those.
+-->
+
+<p>{{Intro: name the reader's problem in one or two sentences. Introduce Rawsto and {{Competitor}} as two answers to it, without hype or put-downs. End with what this comparison covers. Example link: <a href="https://rawsto.co/n">Open the Rawsto notepad</a>.}}</p>
+<p>{{Second short paragraph: set expectations — features, sharing, pricing, day-to-day use — and note that competitor details are checked as of {{Month Year}}.}}</p>
+
+<h2>Overview of Rawsto and {{Competitor}}</h2>
+<p>{{One sentence framing the overview table.}}</p>
+<div class="table-scroll">
+<table>
+	<thead>
+		<tr><th>Rawsto</th><th>{{Competitor}}</th></tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>{{What Rawsto is and where it started: a fast browser notepad built around writing first, instant link sharing, no account required.}}</td>
+			<td>{{What {{Competitor}} is and where it focuses; one factual, neutral sentence.}}</td>
+		</tr>
+		<tr>
+			<td>{{Who Rawsto is built for and the core ideas: write fast, organize simply, share instantly.}}</td>
+			<td>{{Who {{Competitor}} is built for and its core focus.}}</td>
+		</tr>
+	</tbody>
+</table>
+</div>
+
+<!-- ===================== FEATURE AREA (repeat 2–4 times) ===================== -->
+<h2>Rawsto vs {{Competitor}}: {{Feature area, e.g. Sharing and access}}</h2>
+
+<h3>Rawsto for {{feature area}}</h3>
+<p>{{Concrete explanation of how Rawsto handles this area. Only describe features that exist in references/rawsto-facts.md. Link to a rawsto.co guide or tool when it helps, e.g. <a href="https://rawsto.co/guide/share-a-note-with-a-link">how sharing works</a>.}}</p>
+
+<h3>{{Competitor}} for {{feature area}}</h3>
+<p>{{Concrete, fair explanation of how the competitor handles it. Factual, dated where prices/limits appear. No links.}}</p>
+
+<!-- Optional: only keep this H4 if a hands-on check was actually performed. Otherwise delete it. -->
+<h4>Hands-on check</h4>
+<p>{{What you actually tried, on which date, and what happened — no invented numbers or screenshots of competitor UI.}}</p>
+
+<h3>{{Feature area}} comparison: Rawsto vs {{Competitor}}</h3>
+<div class="table-scroll">
+<table>
+	<thead>
+		<tr><th>Features</th><th>Rawsto</th><th>{{Competitor}}</th></tr>
+	</thead>
+	<tbody>
+		<tr><td>{{Criterion 1}}</td><td>✓ Yes</td><td>— No</td></tr>
+		<tr><td>{{Criterion 2}}</td><td>{{Short fact}}</td><td>{{Short fact}}</td></tr>
+		<tr><td>{{Criterion 3}}</td><td>{{Short fact}}</td><td>Partial</td></tr>
+		<tr><td>{{Criterion 4}}</td><td>{{Short fact}}</td><td>{{Short fact}}</td></tr>
+		<tr><td>{{Criterion 5}}</td><td>{{Short fact}}</td><td>— No</td></tr>
+		<tr><td>{{Criterion 6}}</td><td>{{Short fact}}</td><td>{{Short fact}}</td></tr>
+	</tbody>
+</table>
+</div>
+
+<h3>Verdict: {{feature area}}</h3>
+<p>{{Two or three sentences: who wins this area, the main reason, and the honest exception for the other tool.}}</p>
+<!-- =================== END FEATURE AREA =================== -->
+
+<h2>Integrations and ecosystem</h2>
+<p>{{Short, honest comparison: browser availability, mobile, extensions, sync, import/export. Where the competitor has more integrations, say so plainly. Mention Rawsto’s local-first browser workspace and <a href="https://rawsto.co/features">feature list</a> where relevant.}}</p>
+
+<h2>More tools in Rawsto</h2>
+<p>{{Explain the wider free toolkit around the notepad, linking only rawsto.co URLs. Example:
+<a href="https://rawsto.co/tools">28 free browser text tools</a> such as the
+<a href="https://rawsto.co/tools/word-counter">Word Counter</a> and
+<a href="https://rawsto.co/tools/reading-time-calculator">Reading Time Calculator</a>, plus practical
+guides like <a href="https://rawsto.co/guide/getting-started-with-rawsto">Getting Started with Rawsto</a>
+and <a href="https://rawsto.co/guide/password-protection-and-auto-expire">Password-Protected Notes and Auto-Expire</a>. Keep to 2–4 links here.}}</p>
+
+<h2>Best for: Rawsto vs {{Competitor}}</h2>
+<p><strong>Choose Rawsto if</strong> {{three or four concrete reader situations: you want to write now without an account, share a note as a link with a password or expiry, keep notes light, etc.}}.</p>
+<p><strong>Choose {{Competitor}} if</strong> {{one or two honest situations where the competitor is the better fit. No link.}}.</p>
+
+<!-- Conclusion block: MUST be the final element of the article. Localize the tag chip:
+     en Conclusion / es Conclusión / hi निष्कर्ष / zh 结论 / id Kesimpulan. -->
+<div class="post-conclusion">
+	<span class="post-conclusion-tag">Conclusion</span>
+	<h2>Rawsto vs {{Competitor}}: Which is better for you?</h2>
+	<p>{{Lead-in sentence for the summary.}}</p>
+	<ul>
+		<li><strong>{{Reason 1}}:</strong> {{one line}}</li>
+		<li><strong>{{Reason 2}}:</strong> {{one line}}</li>
+		<li><strong>{{Reason 3}}:</strong> {{one line}}</li>
+		<li><strong>{{Reason 4}}:</strong> {{one line}}</li>
+	</ul>
+	<p>{{Final recommendation paragraph: Rawsto is the better fit for most readers who want a fast notepad with instant sharing; acknowledge again what {{Competitor}} does well and who should pick it. Close with one natural CTA link, e.g. <a href="https://rawsto.co/n">start writing without an account</a> or <a href="https://rawsto.co/pricing">see Rawsto pricing</a>.}}</p>
+</div>
+
+<!-- OPTIONAL FAQ (3–5 questions, H3 each). Delete if not useful.
+<h2>{{Competitor}} vs Rawsto: Common questions</h2>
+<h3>{{Question?}}</h3>
+<p>{{Answer.}}</p>
+-->

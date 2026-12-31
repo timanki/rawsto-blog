@@ -1,0 +1,28 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "rawsto-blog",
+	"compatibility_date": "2026-12-29",
+	"compatibility_flags": ["nodejs_compat"],
+	// Static assets (public/) are served by Workers Static Assets; SSR pages, admin, API,
+	// sitemap and RSS run in the Worker. Replace database_id with the real D1 ID from
+	// `wrangler d1 create rawsto-blog-db` before deploying production (local dev works with
+	// this placeholder).
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "rawsto-blog-db",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "rawsto-blog-media"
+		}
+	]
+}

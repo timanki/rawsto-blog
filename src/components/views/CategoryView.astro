@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CtaBand from '../CtaBand.astro';
+import Icon from '../Icon.astro';
+import PageHero from '../PageHero.astro';
+import PostCard from '../PostCard.astro';
+import { formatMessage, getMessages } from '../../i18n';
+import { DEFAULT_LOCALE, type LocaleCode } from '../../i18n/locales';
+import { breadcrumbJsonLd, collectionPageJsonLd } from '../../lib/blog/post-seo';
+import { APP_ORIGIN, localeCategory, localeHome } from '../../lib/blog/site';
+import type { BlogPost } from '../../lib/blog/types';
+import {
+	getCategoryAlternateHref,
+	getCategoryAlternates,
+	getLanguageOptions,
+	type LocalizedCategory
+} from '../../lib/server/blog';
+
+interface Props {
+	locale?: LocaleCode;
+	category: LocalizedCategory;
+	posts: BlogPost[];
+}
+
+const { locale = DEFAULT_LOCALE, category, posts } = Astro.props;
+const t = getMessages(locale);
+const categoryPath = localeCategory(locale, category.slug);
+const homeHref = localeHome(locale);
+const seoTitle = formatMessage(t.category.seoTitle, {
+	category: category.name,
+	brand: t.posts.seoBlogName
+});
+const seoDescription = formatMessage(t.category.seoDescription, { category: category.name });
+const heroSub = formatMessage(t.category.heroSub, { category: category.name });
+const countLabel = formatMessage(
+	posts.length === 1 ? t.category.countOne : t.category.countOther,
+	{ n: posts.length, category: category.name }
+);
+const alternates = await getCategoryAlternates(category.id);
+const xDefault =
+	(await getCategoryAlternateHref(category.id, DEFAULT_LOCALE)) ??
+	alternates[0]?.href ??
+	localeHome(DEFAULT_LOCALE);
+const langOptions = await getLanguageOptions('category', locale, undefined, category.id);
+const noindex = posts.length === 0;
+---
+
+<BaseLayout
+	lang={locale}
+	title={seoTitle}
+	description={seoDescription}
+	path={categoryPath}
+	alternates={alternates}
+	xDefault={xDefault}
+	langOptions={langOptions}
+	noindex={noindex}
+	jsonLd={(origin) => [
+		collectionPageJsonLd(origin, posts, {
+			pagePath: categoryPath,
+			appOrigin: APP_ORIGIN,
+			name: category.name,
+			description: seoDescription,
+			blogName: t.posts.seoBlogName,
+			inLanguage: locale
+		}),
+		breadcrumbJsonLd(origin, [
+			{ name: t.post.home, path: homeHref },
+			{ name: category.name, path: categoryPath }
+		])
+	]}
+>
+	<PageHero title={category.name} sub={heroSub} />
+
+	<section class="section wrap">
+		<div class="posts-toolbar">
+			<p class="posts-count">{countLabel}</p>
+			<a class="link-arrow" href={homeHref}>
+				{t.category.allPosts}
+				<Icon name="arrow-right" />
+			</a>
+		</div>
+
+		{posts.length > 0 ? (
+			<div class="blog-cards">
+				{posts.map((post) => <PostCard post={post} />)}
+			</div>
+		) : (
+			<div class="posts-empty">
+				<Icon name="magnifying-glass" />
+				<h2>{t.category.emptyTitle}</h2>
+				<p>{t.category.emptyMessage}</p>
+			</div>
+		)}
+	</section>
+
+	<CtaBand locale={locale} />
+</BaseLayout>

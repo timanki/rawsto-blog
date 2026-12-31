@@ -1,0 +1,51 @@
+---
+import HomeView from '../components/views/HomeView.astro';
+import NotFoundView from '../components/views/NotFoundView.astro';
+import PostDetailView from '../components/views/PostDetailView.astro';
+import { isLocale, type LocaleCode } from '../i18n/locales';
+import { getPublishedPost } from '../lib/server/blog';
+import { isLocaleActive } from '../lib/server/settings';
+
+// Catch-all for the dynamic public routes not covered by static pages:
+//   /{lang}          → localized posts index (home)
+//   /{slug}          → English post detail
+//   /{lang}/{slug}   → localized post detail
+// Anything else (including removed /guide paths) → 404.
+const rawPath = Astro.params.path ?? '';
+const segments = rawPath.split('/').filter(Boolean);
+
+let content: 'home' | 'post' | null = null;
+let locale: LocaleCode = 'en';
+let slug = '';
+
+if (segments.length === 1) {
+	const first = segments[0]!;
+	if (isLocale(first) && first !== 'en') {
+		if (await isLocaleActive(first)) {
+			locale = first;
+			content = 'home';
+		}
+	} else if (!isLocale(first)) {
+		slug = first;
+		content = 'post';
+	}
+} else if (segments.length === 2) {
+	const [first, second] = segments;
+	if (first && second && isLocale(first) && first !== 'en' && (await isLocaleActive(first))) {
+		locale = first;
+		slug = second;
+		content = 'post';
+	}
+}
+
+const post = content === 'post' ? await getPublishedPost(locale, slug) : null;
+if (!content || (content === 'post' && !post)) Astro.response.status = 404;
+---
+
+{content === 'home' ? (
+	<HomeView locale={locale} />
+) : post ? (
+	<PostDetailView locale={locale} post={post} />
+) : (
+	<NotFoundView />
+)}

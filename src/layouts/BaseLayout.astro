@@ -1,0 +1,109 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/header.css';
+import '../styles/footer.css';
+import '../styles/post-list.css';
+import '../styles/post-detail.css';
+import '../styles/prose.css';
+import '../styles/pages.css';
+
+import BrandDefs from '../components/BrandDefs.astro';
+import BlogHeader from '../components/BlogHeader.astro';
+import BlogFooter from '../components/BlogFooter.astro';
+import Seo from '../components/Seo.astro';
+import Toasts from '../components/Toasts.astro';
+import { getMessages } from '../i18n';
+import { DEFAULT_LOCALE, LOCALES, type LocaleCode } from '../i18n/locales';
+import type { JsonLdObject } from '../lib/blog/post-seo';
+import { SITE_ORIGIN, localeRssPath, type LangOption } from '../lib/blog/site';
+
+type JsonLdInput =
+	| JsonLdObject
+	| JsonLdObject[]
+	| ((origin: string) => JsonLdObject | JsonLdObject[])
+	| null;
+
+interface Props {
+	title: string;
+	description: string;
+	/** Canonical path on the blog origin, e.g. '/', '/es', '/{slug}', '/{lang}/{slug}', '/category/{slug}'. */
+	path: string;
+	/** Page locale (html lang, chrome copy, og:locale). */
+	lang?: LocaleCode;
+	/** hreflang alternates for this page. */
+	alternates?: { lang: string; href: string }[];
+	/** x-default path (English default). */
+	xDefault?: string | null;
+	/** Options for the footer language dropdown (equivalent URL per locale). */
+	langOptions: LangOption[];
+	image?: string;
+	imageAlt?: string;
+	imageWidth?: number | null;
+	imageHeight?: number | null;
+	type?: 'website' | 'article';
+	publishedTime?: string | null;
+	modifiedTime?: string | null;
+	jsonLd?: JsonLdInput;
+	noindex?: boolean;
+}
+
+const {
+	lang = DEFAULT_LOCALE,
+	alternates = [],
+	xDefault = null,
+	langOptions,
+	...seo
+} = Astro.props;
+const t = getMessages(lang);
+const meta = LOCALES[lang];
+---
+
+<!doctype html>
+<html lang={meta.htmlLang} dir={meta.dir} data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- Rawsto theme boot: must run before first paint. See rawsto-design-system. -->
+		<script is:inline>
+			(function () {
+				var root = document.documentElement;
+				root.classList.add('js');
+				try {
+					var theme = localStorage.getItem('rawsto-theme');
+					if (theme === 'system') {
+						theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+					}
+					if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
+				} catch (error) {
+					/* storage unavailable - keep the default dark theme */
+				}
+			})();
+		</script>
+		<Seo {...seo} lang={lang} alternates={alternates} xDefault={xDefault} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/logo.png" />
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title={t.posts.seoBlogName}
+			href={`${SITE_ORIGIN}${localeRssPath(lang)}`}
+		/>
+		<meta name="theme-color" content="#0a0a0d" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)" />
+		<meta name="generator" content={Astro.generator} />
+	</head>
+	<body>
+		<BrandDefs />
+		<a class="skip-link" href="#main">{t.common.skipToContent}</a>
+		<BlogHeader locale={lang} />
+		<main id="main">
+			<slot />
+		</main>
+		<BlogFooter locale={lang} langOptions={langOptions} />
+		<Toasts dismissLabel={t.common.dismissNotification} />
+		<script>
+			import '../scripts/app';
+		</script>
+	</body>
+</html>

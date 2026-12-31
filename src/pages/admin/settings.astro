@@ -1,0 +1,104 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Flash from '../../components/admin/Flash.astro';
+import { getDb } from '../../db';
+import { DEFAULT_LOCALE } from '../../i18n/locales';
+import { getLanguages, getSettings } from '../../lib/server/settings';
+
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken ?? '';
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const notice = Astro.url.searchParams.get('notice');
+const error = Astro.url.searchParams.get('error');
+const db = getDb();
+const settings = await getSettings(db);
+const languages = await getLanguages(db);
+---
+
+<AdminLayout title="Settings" user={user} csrfToken={csrfToken} active="settings">
+	<div class="admin-page-head">
+		<div>
+			<h1>Settings</h1>
+			<p>Site identity, default SEO, pagination hint and active languages.</p>
+		</div>
+	</div>
+
+	<Flash notice={notice} error={error} />
+
+	<form class="admin-form" method="post" action="/api/admin/settings">
+		<input type="hidden" name="_csrf" value={csrfToken} />
+
+		<div class="admin-card">
+			<div class="admin-card-head">
+				<div>
+					<h2>Site identity</h2>
+					<p>Stored in the settings table for the blog and future CMS templates.</p>
+				</div>
+			</div>
+			<div class="admin-form">
+				<div class="admin-form-row">
+					<div class="field">
+						<label for="site_name">Site name</label>
+						<input id="site_name" name="site_name" type="text" maxlength="120" required value={settings.site_name} />
+					</div>
+					<div class="field">
+						<label for="posts_per_page">Posts per page (pagination target)</label>
+						<input id="posts_per_page" name="posts_per_page" type="number" min="1" max="50" value={settings.posts_per_page} />
+						<span class="hint">Stored for pagination; the current listing shows all published posts.</span>
+					</div>
+				</div>
+				<div class="field">
+					<label for="site_description">Site description</label>
+					<textarea id="site_description" name="site_description" maxlength="400" rows="2">{settings.site_description}</textarea>
+				</div>
+			</div>
+		</div>
+
+		<div class="admin-card">
+			<div class="admin-card-head">
+				<div>
+					<h2>Default SEO</h2>
+					<p>Optional fallback copy for future templates; per-post metadata lives in each translation.</p>
+				</div>
+			</div>
+			<div class="admin-form">
+				<div class="field">
+					<label for="default_seo_title">Default SEO title</label>
+					<input id="default_seo_title" name="default_seo_title" type="text" maxlength="200" value={settings.default_seo_title} />
+				</div>
+				<div class="field">
+					<label for="default_seo_description">Default SEO description</label>
+					<textarea id="default_seo_description" name="default_seo_description" maxlength="400" rows="2">{settings.default_seo_description}</textarea>
+				</div>
+			</div>
+		</div>
+
+		<div class="admin-card">
+			<div class="admin-card-head">
+				<div>
+					<h2>Languages</h2>
+					<p>Inactive languages disappear from the footer dropdown, hreflang, sitemap and RSS, and their pages return 404. The default language ({DEFAULT_LOCALE}) always stays active.</p>
+				</div>
+			</div>
+			<div class="checks">
+				{languages.map((language) => (
+					<label class="check">
+						<input
+							type="checkbox"
+							name="activeLanguages"
+							value={language.code}
+							checked={language.isActive}
+							disabled={language.code === DEFAULT_LOCALE}
+						/>
+						<span>{language.nativeName} ({language.code}){language.code === DEFAULT_LOCALE ? ' · default' : ''}</span>
+					</label>
+				))}
+			</div>
+		</div>
+
+		<div class="admin-actions">
+			<button class="btn btn-primary" type="submit">Save settings</button>
+		</div>
+	</form>
+</AdminLayout>

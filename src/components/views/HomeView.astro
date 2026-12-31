@@ -1,0 +1,131 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CtaBand from '../CtaBand.astro';
+import Icon from '../Icon.astro';
+import PostCard from '../PostCard.astro';
+import { formatMessage, getMessages, splitMessage } from '../../i18n';
+import { DEFAULT_LOCALE, type LocaleCode } from '../../i18n/locales';
+import { blogHomeJsonLd } from '../../lib/blog/post-seo';
+import { APP_ORIGIN, localeHome } from '../../lib/blog/site';
+import { getLanguageOptions, getLocalePageAlternates, listPublishedPosts } from '../../lib/server/blog';
+
+interface Props {
+	locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const t = getMessages(locale);
+const posts = await listPublishedPosts(locale);
+const homeHref = localeHome(locale);
+const countTemplate = posts.length === 1 ? t.home.countOne : t.home.countOther;
+const countLabel = formatMessage(countTemplate, { n: posts.length });
+const [emptyBefore, emptyAfter] = splitMessage(t.home.emptyMessage, 'query');
+const alternates = await getLocalePageAlternates('home');
+const langOptions = await getLanguageOptions('home', locale);
+---
+
+<BaseLayout
+	lang={locale}
+	title={t.home.seoTitle}
+	description={t.home.seoDescription}
+	path={homeHref}
+	alternates={alternates}
+	xDefault={localeHome(DEFAULT_LOCALE)}
+	langOptions={langOptions}
+	jsonLd={(origin) =>
+		blogHomeJsonLd(origin, posts, {
+			appOrigin: APP_ORIGIN,
+			inLanguage: locale,
+			name: t.posts.seoBlogName,
+			description: t.posts.seoBlogDescription
+		})}
+>
+	<section class="page-hero home-hero">
+		<div class="wrap">
+			<p class="eyebrow"><Icon name="article" /> {t.home.eyebrow}</p>
+			<h1>{t.home.heroTitle}</h1>
+			<p class="lead">{t.home.heroLead}</p>
+			<div class="home-hero-actions">
+				<a
+					class="btn btn-primary"
+					href={`${APP_ORIGIN}/n`}
+					aria-label={t.home.primaryCtaAria}
+				>
+					{t.home.primaryCta}
+					<Icon name="arrow-right" />
+				</a>
+				<a class="link-arrow" href="#posts">
+					{t.home.browsePosts}
+					<Icon name="arrow-right" />
+				</a>
+			</div>
+		</div>
+	</section>
+
+	<section
+		class="section wrap home-latest"
+		id="posts"
+		aria-labelledby="latest-posts"
+		data-posts
+		data-count-one={t.home.countOne}
+		data-count-other={t.home.countOther}
+	>
+		<div class="list-head">
+			<div>
+				<p class="eyebrow">{t.home.latestEyebrow}</p>
+				<h2 id="latest-posts">{t.home.latestTitle}</h2>
+			</div>
+		</div>
+
+		{posts.length > 0 && (
+			<div class="posts-toolbar">
+				<p class="posts-count" aria-live="polite" data-posts-count>{countLabel}</p>
+				<div class="posts-search">
+					<Icon name="magnifying-glass" />
+					<label class="sr-only" for="posts-search">{t.home.searchLabel}</label>
+					<input
+						id="posts-search"
+						type="text"
+						placeholder={t.home.searchPlaceholder}
+						autocomplete="off"
+						spellcheck="false"
+						data-posts-search
+					/>
+					<button
+						class="posts-search-clear"
+						type="button"
+						aria-label={t.home.clearSearchAria}
+						data-posts-clear
+						hidden
+					>
+						<Icon name="x" />
+					</button>
+				</div>
+			</div>
+		)}
+
+		{posts.length > 0 ? (
+			<>
+				<div class="blog-cards" data-posts-grid>
+					{posts.map((post) => <PostCard post={post} />)}
+				</div>
+				<div class="posts-empty" data-posts-empty hidden>
+					<Icon name="magnifying-glass" />
+					<h2>{t.home.emptyTitle}</h2>
+					<p>{emptyBefore}<span data-posts-query></span>{emptyAfter}</p>
+					<button class="btn btn-ghost btn-sm" type="button" data-posts-clear>
+						{t.home.clearSearch}
+					</button>
+				</div>
+			</>
+		) : (
+			<div class="posts-empty">
+				<Icon name="magnifying-glass" />
+				<h2>{t.home.zeroTitle}</h2>
+				<p>{t.home.zeroMessage}</p>
+			</div>
+		)}
+	</section>
+
+	<CtaBand locale={locale} />
+</BaseLayout>

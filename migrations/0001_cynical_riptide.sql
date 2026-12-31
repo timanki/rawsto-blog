@@ -1,0 +1,1 @@
+ALTER TABLE `post_translations` ADD `featured_alt` text;

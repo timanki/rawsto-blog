@@ -1,0 +1,156 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import EditorField from '../../../components/admin/EditorField.astro';
+import { getDb } from '../../../db';
+import { listMediaAdmin } from '../../../lib/server/admin';
+import { getLanguages } from '../../../lib/server/settings';
+
+const user = Astro.locals.user;
+const csrfToken = Astro.locals.csrfToken ?? '';
+if (!user) return Astro.redirect('/admin/login', 303);
+
+const error = Astro.url.searchParams.get('error');
+const languages = (await getLanguages(getDb())).filter((language) => language.isActive);
+const mediaList = await listMediaAdmin(getDb());
+---
+
+<AdminLayout title="New post" user={user} csrfToken={csrfToken} active="posts">
+	<div class="admin-page-head">
+		<div>
+			<div class="admin-breadcrumb"><a href="/admin/posts">Posts</a> / New post</div>
+			<h1>New post</h1>
+			<p>Create a post with its first translation. Add other languages from the post editor.</p>
+		</div>
+		<div class="admin-actions">
+			<a class="btn btn-ghost btn-sm" href="/admin/posts">Cancel</a>
+		</div>
+	</div>
+
+	<Flash error={error} />
+
+	<div class="admin-card">
+		<form class="admin-form" method="post" action="/api/admin/posts" data-post-form>
+			<input type="hidden" name="_csrf" value={csrfToken} />
+
+			<div class="admin-form-row">
+				<div class="field">
+					<label for="languageId">Language</label>
+					<select id="languageId" name="languageId" required>
+						{languages.map((language) => (
+							<option value={language.id}>{language.nativeName} ({language.code})</option>
+						))}
+					</select>
+				</div>
+				<div class="field">
+					<label for="status">Status</label>
+					<select id="status" name="status">
+						<option value="draft">Draft</option>
+						<option value="published">Published</option>
+					</select>
+					<span class="hint">Drafts are not visible on the public blog.</span>
+				</div>
+			</div>
+
+			<div class="admin-form-row">
+				<div class="field">
+					<label for="title">Title</label>
+					<input id="title" name="title" type="text" maxlength="200" required data-title-input />
+				</div>
+				<div class="field">
+					<label for="slug">Slug</label>
+					<input id="slug" name="slug" type="text" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" data-slug-input placeholder="auto from title" />
+					<span class="hint">Lowercase letters, numbers and single hyphens. Unique per language.</span>
+				</div>
+			</div>
+
+			<div class="field">
+				<label for="excerpt">Excerpt</label>
+				<textarea id="excerpt" name="excerpt" maxlength="600" rows="3"></textarea>
+				<span class="hint">Shown on cards, hero lead, related cards and meta description.</span>
+			</div>
+
+			<div class="field">
+				<span class="field-label">Content</span>
+				<EditorField name="content" />
+			</div>
+
+			<div class="admin-form-row">
+				<div class="field">
+					<label for="publishedAt">Publish date (UTC, optional)</label>
+					<input id="publishedAt" name="publishedAt" type="datetime-local" />
+					<span class="hint">Defaults to now when publishing without a date.</span>
+				</div>
+				<div class="field">
+					<label for="featuredMediaId">Featured image</label>
+					<select id="featuredMediaId" name="featuredMediaId">
+						<option value="">No featured image</option>
+						{mediaList.map((item) => (
+							<option value={item.id}>{item.originalFilename}{item.altText ? ` — ${item.altText}` : ''}</option>
+						))}
+					</select>
+					<span class="hint">Upload images in <a class="strong-link" href="/admin/media">Media</a> first.</span>
+				</div>
+			</div>
+
+			<div class="field">
+				<label for="featuredAlt">Featured image alt text (optional)</label>
+				<input id="featuredAlt" name="featuredAlt" type="text" maxlength="300" placeholder="Describe the image for this language" />
+				<span class="hint">Per-language alt text. Leave empty to use the media library alt.</span>
+			</div>
+
+			<details>
+				<summary class="field-label" style="cursor:pointer">SEO metadata (optional)</summary>
+				<div class="admin-form" style="margin-top:12px">
+					<div class="field">
+						<label for="metaTitle">Meta title</label>
+						<input id="metaTitle" name="metaTitle" type="text" maxlength="200" placeholder="Defaults to the title" />
+					</div>
+					<div class="field">
+						<label for="metaDescription">Meta description</label>
+						<textarea id="metaDescription" name="metaDescription" maxlength="500" rows="2" placeholder="Defaults to the excerpt"></textarea>
+					</div>
+					<div class="field">
+						<label for="canonicalUrl">Canonical override (optional)</label>
+						<input id="canonicalUrl" name="canonicalUrl" type="url" maxlength="500" placeholder="https://…" />
+					</div>
+				</div>
+			</details>
+
+			<div class="admin-actions">
+				<button class="btn btn-primary" type="submit">Create post</button>
+				<a class="btn btn-ghost" href="/admin/posts">Cancel</a>
+			</div>
+		</form>
+	</div>
+</AdminLayout>
+
+<script>
+	import { initAdminEditors } from '../../../scripts/admin-editor';
+	initAdminEditors();
+</script>
+<script is:inline>
+	(function () {
+		var title = document.querySelector('[data-title-input]');
+		var slug = document.querySelector('[data-slug-input]');
+		if (!title || !slug) return;
+		var auto = true;
+		function slugify(value) {
+			return value
+				.normalize('NFKD')
+				.replace(/[\u0300-\u036f]/g, '')
+				.toLowerCase()
+				.replace(/[^a-z0-9]+/g, '-')
+				.replace(/^-+|-+$/g, '')
+				.replace(/-{2,}/g, '-')
+				.slice(0, 80)
+				.replace(/-+$/g, '');
+		}
+		slug.addEventListener('input', function () {
+			auto = slug.value.trim() === '';
+		});
+		title.addEventListener('input', function () {
+			if (auto) slug.value = slugify(title.value);
+		});
+	})();
+</script>

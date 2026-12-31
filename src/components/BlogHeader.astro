@@ -1,0 +1,59 @@
+---
+import BrandMark from './BrandMark.astro';
+import Icon from './Icon.astro';
+import Tip from './Tip.astro';
+import { getMessages } from '../i18n';
+import { DEFAULT_LOCALE, type LocaleCode } from '../i18n/locales';
+import { APP_ORIGIN, appGuidesUrl, localeHome } from '../lib/blog/site';
+
+// Guest header for blog.rawsto.co: every product link (including Guides) resolves against
+// rawsto.co, the brand points at the blog home (posts index), and labels come from the
+// shared i18n dictionary (reusable on rawsto.co).
+interface Props {
+	locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const t = getMessages(locale);
+const origin = APP_ORIGIN.replace(/\/+$/, '');
+const links = [
+	{ href: `${origin}/features`, label: t.nav.features },
+	{ href: `${origin}/pricing`, label: t.nav.pricing },
+	{ href: appGuidesUrl(locale), label: t.nav.guides },
+	{ href: `${origin}/contact`, label: t.nav.contact }
+];
+---
+
+<header class="nav">
+	<div class="wrap nav-inner">
+		<a class="brand" href={localeHome(locale)} aria-label={t.common.brandAria}>
+			<BrandMark />
+			Rawsto
+		</a>
+
+		<nav class="nav-links" aria-label={t.nav.ariaLabel}>
+			{links.map((link) => <a href={link.href}>{link.label}</a>)}
+		</nav>
+
+		<div class="nav-actions">
+			<button class="icon-btn tool" type="button" aria-label={t.common.switchTheme} data-theme-toggle>
+				<Icon name="sun" class="i icon-sun" />
+				<Icon name="moon-stars" class="i icon-moon" />
+				<Tip label={t.common.switchTheme} />
+			</button>
+			<a class="btn btn-ghost btn-sm" href={`${origin}/signin`}>
+				<Icon name="sign-in" />
+				{t.common.signIn}
+			</a>
+			<a
+				class="btn btn-primary btn-sm nav-cta"
+				href={`${origin}/n`}
+				aria-label={t.common.startWritingAria}
+			>
+				<span class="nav-cta-long">{t.common.startWriting}</span>
+				<span class="nav-cta-short" aria-hidden="true">{t.common.startWritingShort}</span>
+				<Icon name="arrow-right" />
+			</a>
+		</div>
+	</div>
+</header>

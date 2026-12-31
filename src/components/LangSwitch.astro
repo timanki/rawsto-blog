@@ -1,0 +1,37 @@
+---
+import Icon from './Icon.astro';
+import type { LangOption } from '../lib/blog/site';
+import type { LocaleCode } from '../i18n/locales';
+
+// Footer language dropdown (under the copyright). Native <select> so the menu is never
+// clipped by the footer's overflow:hidden and uses the OS picker on mobile.
+interface Props {
+	locale: LocaleCode;
+	label: string;
+	options: LangOption[];
+}
+
+const { locale, label, options } = Astro.props;
+---
+
+<div class="lang-switch" data-lang-switch data-locale={locale}>
+	<Icon name="globe" class="i lang-switch-globe" />
+	<label class="sr-only" for="lang-switch">{label}</label>
+	<select id="lang-switch" class="lang-switch-select" data-lang-select aria-label={label}>
+		{options.map((option) => (
+			<option value={option.href} lang={option.code} selected={option.current}>
+				{option.label}
+			</option>
+		))}
+	</select>
+	<Icon name="caret-down" class="i lang-switch-caret" />
+	<noscript>
+		<ul class="lang-switch-fallback">
+			{options.map((option) => (
+				<li>
+					<a href={option.href} hreflang={option.code} lang={option.code}>{option.label}</a>
+				</li>
+			))}
+		</ul>
+	</noscript>
+</div>

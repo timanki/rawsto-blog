@@ -1,0 +1,37 @@
+---
+import type { TocItem } from '../lib/blog/blog-utils';
+
+interface Props {
+	headings: TocItem[];
+	/** Visible label ("On this page" in English) and nav accessible name. */
+	label?: string;
+	ariaLabel?: string;
+}
+
+const { headings, label = 'On this page', ariaLabel = 'Table of contents' } = Astro.props;
+const firstId = headings[0]?.id ?? '';
+---
+
+<span class="post-aside-label post-toc-label">{label}</span>
+<details class="post-toc" data-post-toc open>
+	<summary>
+		<span>{label}</span>
+		<span class="post-toc-count">{headings.length}</span>
+	</summary>
+	<nav aria-label={ariaLabel}>
+		<ol>
+			{headings.map((heading) => (
+				<li
+					class:list={[heading.level === 3 && 'level-3', heading.id === firstId && 'is-active']}
+					data-toc-item={heading.id}
+				>
+					<a
+						href={`#${heading.id}`}
+						aria-current={heading.id === firstId ? 'location' : undefined}
+						data-toc-link={heading.id}
+					>{heading.text}</a>
+				</li>
+			))}
+		</ol>
+	</nav>
+</details>

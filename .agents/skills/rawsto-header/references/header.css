@@ -1,0 +1,91 @@
+/*
+ * Rawsto header CSS
+ * Snapshot of rawsto.co src/routes/layout.css (/* Nav * / block) + semantic equivalents
+ * for the Tailwind utilities used by Nav.svelte (h-17 = 68px, gap-5 = 20px, gap-2.5 = 10px).
+ *
+ * Requires tokens.css (rawsto-design-system) to be loaded first for:
+ *   .wrap, .brand, .brand-mark, .btn / .btn-primary / .btn-ghost / .btn-sm,
+ *   .icon-btn, .btn-sm, .tool / .tip, .sr-only, .skip-link.
+ */
+
+.nav {
+	position: sticky;
+	top: 0;
+	z-index: 40;
+	background: color-mix(in srgb, var(--bg) 78%, transparent);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	height: 68px;
+}
+.nav-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+/* Main navigation links */
+.nav-links {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.nav-links a {
+	padding: 8px 12px;
+	border-radius: 8px;
+	font-size: 0.9rem;
+	color: var(--muted);
+	font-weight: 500;
+	transition:
+		color 0.15s ease,
+		background 0.15s ease;
+}
+.nav-links a:hover {
+	color: var(--text);
+	background: var(--ghost-hover);
+}
+
+/* CTA label swap */
+.nav-cta-short {
+	display: none;
+}
+@media (max-width: 380px) {
+	.nav-inner {
+		gap: 12px;
+	}
+	.nav-cta-long {
+		display: none;
+	}
+	.nav-cta-short {
+		display: inline;
+	}
+}
+
+/* Theme icon swap */
+.icon-sun {
+	display: none;
+}
+[data-theme='light'] .icon-sun {
+	display: inline-block;
+}
+[data-theme='light'] .icon-moon {
+	display: none;
+}
+
+/* Responsive: links hide at <=900, Sign In hides at <=560 */
+@media (max-width: 900px) {
+	.nav-links {
+		display: none;
+	}
+}
+@media (max-width: 560px) {
+	.nav-actions .btn-ghost {
+		display: none;
+	}
+}
